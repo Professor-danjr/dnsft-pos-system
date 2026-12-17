@@ -61,7 +61,7 @@ function defaultSettings(){
     storeName:(r.storeName&&String(r.storeName.evaluateItem||r.storeName))||"Dansoft",
     address:"123 Rizal Avenue, Quezon City, Metro Manila",
     phone:"(02) 8123-4567",
-    taxRate:12, currency:"₱",
+    taxRate:0, currency:"₱", // 0 = tax OFF by default (set a rate in Settings to enable)
     footer:"Thank you for shopping with us!\nNo refund without receipt • 7 days",
     cashiers:["Cashier"], cashier:"Cashier", voidPin:""
   };
