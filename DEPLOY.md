@@ -8,6 +8,7 @@ Static site. Walang build step, walang server code. `index.html` ang entry point
 - `styles.css` — all styling + print CSS (identical to generator `src/styles.css`)
 - `app.js` — all POS logic (identical to generator `src/app.js`; incl. 9 seed products + `SEED_VERSION=4` merge)
 - `logo.png`, `scan-camera.png`, `scan-device.png` — images (root paths, no `src/` prefix)
+- `og-image.jpg` (1200×630, desktop share preview), `og-image-square.jpg` (1200×1200, mobile share preview)
 - `vendor/qrcode.min.js` (qrcodejs 1.0.0), `vendor/JsBarcode.all.min.js` (JsBarcode 3.8.0), `vendor/html5-qrcode.min.js` (2.3.8)
 - `resto-bar-pos-standalone.html` — optional single-file version (everything inlined). Pwede ring ito ang i-rename to `index.html` kung gusto ng solong file.
 
@@ -19,6 +20,9 @@ Static site. Walang build step, walang server code. `index.html` ang entry point
 - **Camera scanner:** kailangan ng HTTPS (Vercel/Cloudflare default HTTPS — OK). Sa `http://localhost` gumagana rin for testing.
 - **Offline:** vendored libs, walang CDN sa `index.html` load path. Pagkatapos ma-load once, gumagana offline (browser cache) except camera permission.
 - Default view = desktop layout (auto fit-zoom sa phone). `?view=mobile` / `?view=desktop` gumagana pa rin.
+
+## Share preview (OG metadata)
+Sa `<head>` ng `index.html` may `og:` + `twitter:` tags (title/description/image) para pag ni-share ang live link sa Messenger/Facebook/Viber, lalabas ang Dansoft POS artwork bilang preview. Dalawang image variants: `og-image.jpg` (1200×630, desktop/large) una sa listahan, `og-image-square.jpg` (1200×1200, mobile) pangalawa — ibang platforms ay pipili ng pinakaangkop. **Mahalaga:** ang `og:url` at `og:image` ay ABSOLUTE URLs na naka-point sa `https://dnsft-pos-system.vercel.app/` — kung magpapalit ng domain, i-update ang mga ito sa `<head>` ng `index.html` (at ng generator build script), o hindi magre-refresh ang preview. Crawler cache: after deploy, puwedeng lumang preview ang makita nang ilang oras/araw; i-force re-scrape sa Facebook Sharing Debugger ("Scrape Again") o magdagdag ng `?v=...` sa shared link.
 
 ## Option A — GitHub, tapos Vercel (recommended)
 

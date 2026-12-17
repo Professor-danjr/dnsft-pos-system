@@ -46,6 +46,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.2.1** — Default store name is now uppercase **DANSOFT** (existing installs
+  stored as “Dansoft” migrate automatically; custom names untouched).
+- **v1.2.0** — Share-preview (OG/Twitter) metadata using the Dansoft POS artwork:
+  wide 1200×630 (`og-image.jpg`, desktop) + square 1200×1200 (`og-image-square.jpg`,
+  mobile) variants; Perchance `$meta.image` points at the hosted wide image.
 - **v1.1.1** — Header fix: Settings button no longer wraps to its own row when the
   version label widened the brand (desktop header is now nowrap; tabs scroll if needed).
 - **v1.1.0** — Centered empty-catalogue state (icon removed); removed the redundant

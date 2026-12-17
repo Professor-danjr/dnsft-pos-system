@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.1.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.2.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -59,7 +59,7 @@ function mergeSeedProducts(){
 function defaultSettings(){
   var r=(typeof root!=="undefined")?root:(window.root||{});
   return {
-    storeName:(r.storeName&&String(r.storeName.evaluateItem||r.storeName))||"Dansoft",
+    storeName:(r.storeName&&String(r.storeName.evaluateItem||r.storeName))||"DANSOFT",
     address:"123 Rizal Avenue, Quezon City, Metro Manila",
     phone:"(02) 8123-4567",
     taxRate:0, currency:"₱", // 0 = tax OFF by default (set a rate in Settings to enable)
@@ -1281,7 +1281,7 @@ function bind(){
   $("saveSettingsBtn").onclick=function(){
     var cl=String($("sCashiersInput").value||"").split(",").map(function(x){ return x.trim().slice(0,24); }).filter(function(x){ return x; });
     if(!cl.length) cl=["Cashier"];
-    state.settings={storeName:$("sNameInput").value.trim()||"Dansoft",address:$("sAddrInput").value.trim(),phone:$("sPhoneInput").value.trim(),taxRate:Math.max(0,Number($("sTaxInput").value)||0),currency:$("sCurrInput").value.trim()||"₱",footer:$("sFooterInput").value,
+    state.settings={storeName:$("sNameInput").value.trim()||"DANSOFT",address:$("sAddrInput").value.trim(),phone:$("sPhoneInput").value.trim(),taxRate:Math.max(0,Number($("sTaxInput").value)||0),currency:$("sCurrInput").value.trim()||"₱",footer:$("sFooterInput").value,
       cashiers:cl,cashier:(cl.indexOf(state.settings.cashier)>=0?state.settings.cashier:cl[0]),voidPin:String($("sPinInput").value||"").replace(/\D/g,"").slice(0,6)};
     $("storeNameEl").textContent=state.settings.storeName; saveAll(); closeOv("overlaySettingsModal"); renderAll(); populateCashiers(); toast("Settings saved","ok"); };
   // modal closes
@@ -1327,11 +1327,12 @@ async function init(){
       p.cost=Math.round((p.cost*58)*100)/100;
     });
   }
-  // one-time rebrand: old installs stored "FreshMart Grocery", "MING GROCERY" or "Resto Bar" → "Dansoft"
+  // one-time rebrand: old installs stored "FreshMart Grocery", "MING GROCERY", "Resto Bar" or "Dansoft" → "DANSOFT"
   // (custom names are left untouched)
-  if(state.settings.storeName==="FreshMart Grocery"){ state.settings.storeName="Dansoft"; }
-  if(state.settings.storeName==="MING GROCERY"){ state.settings.storeName="Dansoft"; }
-  if(state.settings.storeName==="Resto Bar"){ state.settings.storeName="Dansoft"; }
+  if(state.settings.storeName==="FreshMart Grocery"){ state.settings.storeName="DANSOFT"; }
+  if(state.settings.storeName==="MING GROCERY"){ state.settings.storeName="DANSOFT"; }
+  if(state.settings.storeName==="Resto Bar"){ state.settings.storeName="DANSOFT"; }
+  if(state.settings.storeName==="Dansoft"){ state.settings.storeName="DANSOFT"; }
   if(!Array.isArray(state.sales)) state.sales=[];
   if(!state.shifts||typeof state.shifts!=="object") state.shifts={current:null,history:[]};
   if(!Array.isArray(state.shifts.history)) state.shifts.history=[];
