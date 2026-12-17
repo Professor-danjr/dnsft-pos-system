@@ -51,6 +51,33 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.13.1** — When registration is full/at the USER # cap (or set to
+  0 = closed), attempting to register now opens a professional English
+  pop-up dialog (**Registration Currently Closed**, `#overlayRegClosedModal`)
+  instead of a toast: it explains the maximum number of user accounts
+  has been reached, asks users to wait for the developer to open
+  additional slots, and to watch for announcements on this page —
+  with a single “I Understand” button (and the current limit when
+  known). Wired into all three gates: the email-register health
+  pre-check, the register POST 403 race, and the Google sign-up
+  return (`#cloudloginerror=…Registration closed…`). No backend
+  change; existing users and the developer account are unaffected.
+- **v1.13.0** — Developer → Controls gains a **👥 USER #** section
+  (owner request): developer sets how many regular users may
+  register (number input + Save/Refresh, showing current limit,
+  registered count, and open/closed status). Backed by new
+  owner-only `GET|POST /api/admin/user-limit`
+  (`functions/api/admin/user-limit.js` + worker routes); the cap
+  is stored server-side (`config:userlimit`) and read dynamically
+  via `getUserLimit()` in health, email registration, and Google
+  callback — replacing the hardcoded `USER_LIMIT=20` (kept as the
+  default). Range 0–100000 (400 otherwise); **0 closes**
+  registration to new regular users; the developer account stays
+  exempt and uncounted; lowering the cap never affects existing
+  users, it only gates new registrations. Frontend register
+  pre-check message now uses the live health `limit`. Backend E2E
+  16/16 (default→1→blocked→admin exempt→0→restore 20). NOTE:
+  `user-limit.js` is a NEW repo file (add in MGit).
 - **v1.12.0** — Developer Users preview is now the **full POS UI**
   (owner correction: “gusto ko ma preview as ui pa rin ng pos
   natin parang naka log in lang ako sa account ni user makikita ko

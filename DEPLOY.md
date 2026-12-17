@@ -301,3 +301,27 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   settings/void actions are guarded. Exit restores the
   developer's own backed-up state. Backend E2E 24/24.
   Commit message: v1.12.0.
+
+
+## v1.13.0 (feature) — Controls USER # registration cap
+- Developer → Controls now has a USER # section: set the max
+  number of regular registered users (default 20). Stored
+  server-side (config:userlimit) via new owner-only
+  GET|POST /api/admin/user-limit; health/register/Google
+  callback read it dynamically (getUserLimit). 0 closes new
+  regular registrations; developer account exempt + uncounted;
+  existing users unaffected. NEW FILE user-limit.js — add in
+  MGit. Backend E2E 16/16. Commit message: v1.13.0.
+
+
+## v1.13.1 (patch) — Registration-closed pop-up dialog
+- When registration hits the USER # cap (or is set to 0), trying
+  to register now opens a professional English dialog
+  (Registration Currently Closed, #overlayRegClosedModal)
+  instead of a toast: max accounts reached, please wait for
+  the developer to open more slots, watch for announcements
+  on this page; single I Understand button.
+- Wired into: email-register health pre-check, register POST
+  403 race, and Google sign-up return (#cloudloginerror).
+  Frontend-only change (app.js + index.html); no backend
+  change and no new files. Commit message: v1.13.1.

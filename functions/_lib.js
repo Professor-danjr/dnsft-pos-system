@@ -151,6 +151,28 @@ export async function countUsers(env) {
   return count;
 }
 
+/* Pilot cap is developer-configurable (Developer → Controls → USER #):
+   the stored "config:userlimit" override wins over the USER_LIMIT
+   default; the developer account is never counted or blocked. */
+export async function getUserLimit(env) {
+  try {
+    const st = kv(env);
+    if (st) {
+      const raw = await st.get("config:userlimit");
+      const n = Number(raw);
+      if (raw !== null && raw !== undefined && raw !== "" && Number.isInteger(n) && n >= 0 && n <= 100000) return n;
+    }
+  } catch (e) {}
+  return USER_LIMIT;
+}
+
+export async function setUserLimit(env, n) {
+  const st = kv(env);
+  if (!st) return false;
+  await st.put("config:userlimit", String(n));
+  return true;
+}
+
 export async function getAuthUser(request, env) {
   if (!hasStore(env) || !env.AUTH_SECRET) return null;
   const m = String(request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);

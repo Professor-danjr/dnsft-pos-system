@@ -39,7 +39,7 @@
 <script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.12.0</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.13.1</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -86,6 +86,15 @@
         <button class="btn ghost" id="devBroadcastClearBtn" type="button">🗑 Clear / stop pop-up</button>
       </div>
       <div id="devControlsStatusEl" class="mut" style="margin-top:8px"></div>
+      <hr>
+      <div><b>👥 USER # — max na puwedeng mag-register</b></div>
+      <div class="row" style="margin-top:8px">
+        <input id="devUserLimitInput" type="number" min="0" max="100000" step="1" style="width:130px" placeholder="20">
+        <button class="btn ghost" id="devUserLimitSaveBtn" type="button">💾 Save limit</button>
+        <button class="btn ghost" id="devUserLimitRefreshBtn" type="button">↻ Refresh</button>
+      </div>
+      <div id="devUserLimitEl" class="mut small" style="margin-top:6px">Default: 20 regular users (hindi counted ang developer account). 0 = sarado ang registration. Agad na epektibo ang pagpapalit; hindi maaapektuhan ang mga existing users.</div>
+      <div id="devUserLimitStatusEl" class="mut" style="margin-top:4px"></div>
     </div>
     <div id="devPushPanel" hidden style="margin-top:16px">
       <div class="formGrid">
@@ -547,6 +556,19 @@
 <div class="overlay" id="overlayBroadcastModal"><div class="modal" style="max-width:460px">
   <div class="modal-h"><b id="broadcastTitleEl">Notice</b><button class="x" id="broadcastXBtn">✕</button></div>
   <div class="modal-b"><div id="broadcastMessageEl" style="white-space:pre-wrap"></div></div>
+
+<div class="overlay" id="overlayRegClosedModal"><div class="modal" style="max-width:440px">
+  <div class="modal-h"><b>Registration Currently Closed</b><button class="x" id="regClosedXBtn" aria-label="Close">✕</button></div>
+  <div class="modal-b">
+    <p style="margin:0 0 10px">Thank you for your interest in <b>DANSOFT POS-SYSTEM</b>.</p>
+    <p style="margin:0 0 10px">Registration is currently closed because the maximum number of user accounts has already been reached. New account registrations are temporarily unavailable.</p>
+    <p id="regClosedLimitEl" class="mut small" style="margin:0 0 10px;display:none" hidden></p>
+    <p style="margin:0 0 10px">Please wait for the developer to open additional registration slots. Kindly watch for announcements on this page for updates — registration will reopen once additional slots become available.</p>
+    <p style="margin:0">We appreciate your patience and understanding.</p>
+  </div>
+  <div class="modal-f"><button class="btn" id="regClosedOkBtn">I Understand</button></div>
+</div></div>
+
   <div class="modal-f"><button class="btn ghost" id="broadcastBtn2El" hidden>Close</button><button class="btn" id="broadcastBtn1El">OK</button></div>
 </div></div>
 <button id="cartBarEl"><span id="cartBarCountEl">0 items</span><b id="cartBarTotalEl">₱0.00</b><span id="cartBarActionEl">View sale →</span></button>
