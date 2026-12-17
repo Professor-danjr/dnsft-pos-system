@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.10.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.10.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -221,12 +221,13 @@ function showBroadcastPopup(b){
   var t=$("broadcastTitleEl"), m=$("broadcastMessageEl"), b1=$("broadcastBtn1El"), b2=$("broadcastBtn2El"), x=$("broadcastXBtn");
   if(t) t.textContent=b.title||"Notice";
   if(m) m.textContent=b.message||"";
-  if(b.nonCancelable){ /* Non-cancelable = NO buttons at all (no ✕, no Button 1/2) — it disappears only when cleared from Developer Controls */
-    if(b1) b1.hidden=true;
-    if(b2) b2.hidden=true;
+  if(b.nonCancelable){ /* Non-cancelable = NO buttons at all (no ✕, no Button 1/2) — it disappears only when cleared from Developer Controls.
+     Hide via style.display too: .btn{display:inline-flex} overrides the [hidden] attribute, so hidden=true alone would stay visible (v1.10.4 fix, owner screenshot). */
+    if(b1){ b1.hidden=true; b1.style.display="none"; }
+    if(b2){ b2.hidden=true; b2.style.display="none"; }
   }else{
-    if(b1){ b1.textContent=b.btn1||"OK"; b1.hidden=false; b1.onclick=function(){ finishBroadcast(b); }; }
-    if(b2){ if(b.btn2){ b2.textContent=b.btn2; b2.hidden=false; } else b2.hidden=true; b2.onclick=function(){ finishBroadcast(b); }; }
+    if(b1){ b1.textContent=b.btn1||"OK"; b1.hidden=false; b1.style.display=""; b1.onclick=function(){ finishBroadcast(b); }; }
+    if(b2){ if(b.btn2){ b2.textContent=b.btn2; b2.hidden=false; b2.style.display=""; } else { b2.hidden=true; b2.style.display="none"; } b2.onclick=function(){ finishBroadcast(b); }; }
   }
   if(x){ x.style.display=b.nonCancelable?"none":""; x.onclick=function(){ finishBroadcast(b); }; }
   openOv("overlayBroadcastModal");

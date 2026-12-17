@@ -51,6 +51,23 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.10.4** — Non-cancelable pop-up buttons actually hidden now
+  (owner screenshot on live v1.10.3: “Non Cancelable ito, pero
+  nagkaron pa rin ng button”). Root cause: v1.10.3 set the
+  `hidden` property, but `.btn{display:inline-flex}` in styles.css
+  overrides the UA `[hidden]{display:none}` rule (no `[hidden]`
+  rule in our CSS), so Button 1/2 stayed visible showing their
+  default HTML labels (“OK”/“Close” — with empty deployed button
+  texts and no onclick bound in the NC branch, i.e. dead buttons);
+  the ✕ hid correctly because it uses inline `style.display`.
+  Fix: `showBroadcastPopup` now hides/shows Button 1/2 via
+  `style.display` too (and restores `display=""` when shown) —
+  same fix for the empty-Button-2 case. No `[hidden]` global CSS
+  rule added (would override inline `style.display` elsewhere).
+  Verified against the exact live payload shape
+  (`nonCancelable:true`, btn1/btn2 empty): computed display `none`
+  on ✕ + both buttons. The already-deployed message is correct
+  server-side — no redeploy needed, just push v1.10.4.
 - **v1.10.3** — Non-cancelable pop-ups now show **no buttons at all**
   (owner request: “Kapag Non Cancelable dapat walang button”):
   the ✕ and both Button 1/Button 2 are hidden, so the pop-up cannot

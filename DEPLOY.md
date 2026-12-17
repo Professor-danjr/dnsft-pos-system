@@ -258,3 +258,16 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   non-cancelable pop-ups logged-out/incognito. Cancelable pop-ups
   unchanged. Carries v1.10.2 + v1.10.1 if not pushed yet.
   Backend unchanged (no new files). Commit message: v1.10.3.
+
+
+## v1.10.4 (patch) — Non-cancelable pop-up buttons actually hidden
+- Owner screenshot on live v1.10.3 showed Close/OK buttons on a
+  Non-cancelable pop-up. Cause: v1.10.3 only set the hidden
+  property; .btn{display:inline-flex} overrides the UA [hidden]
+  rule (no [hidden] rule in styles.css), so the buttons stayed
+  visible (default HTML labels, dead clicks). The ✕ hid fine via
+  inline style.display. Fix: showBroadcastPopup toggles
+  style.display on Button 1/2 as well (also fixes the empty-
+  Button-2 case). The deployed message itself was already
+  correct (nonCancelable:true) — no redeploy needed.
+  Backend unchanged. Commit message: v1.10.4.
