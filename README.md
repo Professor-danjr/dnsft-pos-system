@@ -53,6 +53,10 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.4.2** — Cloudflare **Worker** deployment support: repo-root `worker.js`
+  routes `/api/*` to the same handlers (storage via R2 adapter), `wrangler.jsonc`
+  binds R2 `POS_IMAGES`; baked API base now the `workers.dev` origin. Fixes the
+  static-only Worker build (assets-only, no backend) seen in build logs.
 - **v1.4.1** — Split deployment configured: frontend stays on **Vercel**, backend
   on **Cloudflare** (`BAKED_API_BASE` = Pages origin; `.vercelignore` excludes
   `functions/` from Vercel). OG tags point back at the Vercel URL.

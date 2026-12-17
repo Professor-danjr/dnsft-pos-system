@@ -1,0 +1,8 @@
+# Vercel hosts the frontend only. The backend (Cloudflare Worker + Pages
+# Functions) lives in worker.js / wrangler.jsonc / functions/ and is deployed
+# by Cloudflare from the same repo. Excluding them here keeps Vercel's
+# deployment frontend-only.
+functions
+worker.js
+wrangler.jsonc
+.assetsignore

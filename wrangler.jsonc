@@ -1,0 +1,15 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dnsft-pos-system",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": {
+    "directory": ".",
+    "binding": "ASSETS"
+  },
+  "r2_buckets": [
+    { "binding": "POS_IMAGES", "bucket_name": "product-images" }
+  ]
+}

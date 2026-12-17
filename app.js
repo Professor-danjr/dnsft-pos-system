@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.4.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.4.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -40,7 +40,7 @@ var Store = {
    from R2. Registration capped at PILOT_USER_LIMIT (enforced server-side).
    Token is a JWT stored in localStorage (fm_cloudtoken_v1). No backend secrets
    in the browser. If the API is unreachable, the POS keeps working local/offline. */
-var BAKED_API_BASE="https://dnsft-pos-system.pages.dev"; /* Cloudflare backend origin (same-origin "" also works when hosted on Pages) */
+var BAKED_API_BASE="https://dnsft-pos-system.dansoftware.workers.dev"; /* Cloudflare Worker backend origin (same-origin "" also works on Pages) */
 var PILOT_USER_LIMIT=20;
 var backendOk=false, cloudUser=null, cloudPushTimer=null, cloudSyncing=false;
 function backendCfg(){
