@@ -35,8 +35,11 @@
 <script src="vendor/JsBarcode.all.min.js"></script>
 <script src="vendor/html5-qrcode.min.js"></script>
 
+<div id="dansoftSplash" role="button" tabindex="0" aria-label="DANSOFT splash screen — tap to skip"><div class="splash-content"><div class="splash-lockup"><div class="logo-wrap"><img class="logo" src="splash-logo.png" alt="DANSOFT mascot"></div><div class="word-stack"><div class="wordmark" data-text="DANSOFT">DANSOFT</div><div class="wordline" aria-hidden="true"></div></div></div><div class="caption">Digital ideas · Built with purpose</div></div><div class="skip"><b>Tap anywhere</b> to skip</div></div>
+<script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
+
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.6.2</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.7.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>

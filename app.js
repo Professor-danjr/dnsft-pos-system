@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.6.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.7.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -1544,7 +1544,45 @@ function bind(){
 }
 function updateBarcodePreviewSoft(){ var v=$("bcValueInput").value.trim()||"0"; var svg=$("bcPreviewSvg"); svg.innerHTML=""; drawBarcodeInto(svg,v,$("bcFormatSelect").value); schedulePngCacheSoon(); }
 
+function initSplash(){
+  var splash=$("dansoftSplash"); if(!splash) return;
+  var timer=null;
+  function buildOrbs(){
+    splash.querySelectorAll(".orb").forEach(function(p){ p.remove(); });
+    for(var i=0;i<22;i++){
+      var p=document.createElement("i"); p.className="orb";
+      p.style.setProperty("--x",(Math.random()*100)+"%");
+      p.style.setProperty("--d",(Math.random()*1.8)+"s");
+      p.style.setProperty("--t",(2.8+Math.random()*2.5)+"s");
+      splash.appendChild(p);
+    }
+  }
+  function hideSplash(){
+    if(splash.classList.contains("leaving")) return;
+    splash.classList.add("leaving");
+    splash.setAttribute("aria-hidden","true");
+    if(timer) clearTimeout(timer);
+  }
+  function showSplash(){
+    splash.classList.remove("leaving");
+    splash.setAttribute("aria-hidden","false");
+    var animated=splash.querySelectorAll(".splash-content,.logo,.wordmark,.wordline,.caption");
+    animated.forEach(function(el){ el.style.animation="none"; });
+    void splash.offsetWidth;
+    animated.forEach(function(el){ el.style.animation=""; });
+    buildOrbs();
+    if(timer) clearTimeout(timer);
+    timer=setTimeout(hideSplash,3200);
+  }
+  splash.addEventListener("click",hideSplash);
+  splash.addEventListener("keydown",function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); hideSplash(); } });
+  window.showDansoftSplash=showSplash;
+  buildOrbs();
+  timer=setTimeout(hideSplash,3200);
+}
+
 async function init(){
+  initSplash();
   bind();
   var _uid1=cloudUid(); var _p1=_uid1?loadAccountProducts(_uid1):null; state.products=_p1||[]; /* signed out = no products */
   state.sales=Store.readLocal(LS.sales,[]);

@@ -113,3 +113,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.6.2 note
 - Pilot cap: developer/owner account (ADMIN_EMAIL) is NOT counted toward the 20-user limit and is never blocked by it (functions/_lib.js countUsers + isAdminEmail; register and Google callback exempt it). 20 regular users always fit in addition to the developer account.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`, `functions/_lib.js`, `functions/api/auth/register.js`, `functions/api/auth/google/callback.js`). Commit message: `v1.6.2`.
+
+
+## v1.7.0 note
+- DANSOFT splash screen on load (from user-provided splash HTML): animated mascot + wordmark, orbs, tap-to-skip, auto-hide 3.2s.
+- IMPORTANT: new file `splash-logo.png` (repo root) — make sure it is added/committed in MGit together with `index.html`, `app.js`, `styles.css`, `README.md` (modified). Commit message: `v1.7.0`.

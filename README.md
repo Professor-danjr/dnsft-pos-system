@@ -51,6 +51,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.0** — DANSOFT splash screen on load (user-provided `DNSFT_01_.html`):
+  animated mascot + DANSOFT wordmark, rising orbs, caption, tap-to-skip,
+  auto-hides after 3.2s (7s safety fallback if app JS fails). CSS scoped
+  under `#dansoftSplash` with renamed keyframes; logo optimized to
+  `src/splash-logo.png` (640px). Replay anytime via `showDansoftSplash()`.
 - **v1.6.2** — Pilot cap fix (backend): the developer/owner account
   (`ADMIN_EMAIL`) no longer counts toward the 20-user limit and is never
   blocked by it (`countUsers` excludes it; register + Google callback exempt
