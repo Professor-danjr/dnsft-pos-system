@@ -51,6 +51,12 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.6** — Diagnosis build: banner ad script also removed from the top
+  slot (slot kept, hidden while empty). Live v1.7.5 (Social Bar removed,
+  banner kept) still showed a blank content area on the owner's Android
+  phone, while the same code renders fine in the Perchance preview —
+  removing all ad JS isolates whether an ad loader (active only on the
+  real domain) or the desktop-mode zoom causes it. Re-add ads once isolated.
 - **v1.7.5** — Removed the Adsterra Social Bar script: on the owner's phone
   (Vercel domain) its injected widget/styles blanked the POS content area
   (header visible, page white below) right after it was added. The 320×50

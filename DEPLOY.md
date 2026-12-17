@@ -143,3 +143,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.5 note
 - REMOVED the Adsterra Social Bar script: on the live Vercel site (phone) its injected widget/styles blanked the POS content (header visible, white page below). The 320x50 banner in the top slot remains and works.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.5`.
+
+
+## v1.7.6 note (diagnosis build)
+- BOTH Adsterra scripts removed (Social Bar in v1.7.5, banner in v1.7.6); top slot kept but hidden while empty. Live v1.7.5 still blank on owner's Android phone while identical code renders fine in Perchance preview (desktop mode + phone viewport verified) — ad loaders only fully activate on the real domain, and/or the old tab served cached/bfcache page. After pushing v1.7.6, test in a NEW Incognito tab on the Vercel URL: if it works there, re-add banner only (next version) and retest; if still blank in Incognito, suspect Android Chrome + body zoom fit for desktop mode and report back for a scaling fix.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.6`.
