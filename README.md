@@ -51,6 +51,14 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.13.3** — Clarity fix for the Google-variant registration
+  dialog: when it is shown from the Google button it now also
+  shows the hint “If you already have an account, please tap
+  ‘Continue with Google’ below to sign in. Only new registrations
+  are closed.” (hidden on the email-register path). Prompted by
+  the owner thinking Google sign-in was broken while USER # was
+  left at 0 during dialog tests — the server gate was working
+  exactly as designed; only the guidance was unclear.
 - **v1.13.2** — The Registration Currently Closed dialog now also
   appears **up front on Google sign-in**: the Google button first
   checks `/api/health`, and if registration is closed it shows the

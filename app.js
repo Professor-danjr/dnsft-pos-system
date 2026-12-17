@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.13.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.13.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -202,6 +202,8 @@ function showRegClosedDialog(limit,opts){
   }
   var gb=$("regClosedGoogleBtn");
   if(gb){ var showG=!!(opts&&opts.google); gb.hidden=!showG; gb.style.display=showG?"":"none"; }
+  var gh=$("regClosedGoogleHintEl");
+  if(gh){ var showGh=!!(opts&&opts.google); gh.hidden=!showGh; gh.style.display=showGh?"":"none"; }
   openOv("overlayRegClosedModal");
 }
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }

@@ -338,3 +338,14 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - Frontend-only (app.js + index.html); backend unchanged
   (already live with user-limit/user-detail routes).
   No new files. Commit message: v1.13.2.
+
+
+## v1.13.3 (patch) — Google-variant dialog now tells existing users to continue
+- Live health had USER # left at 0 (registration closed) after
+  dialog tests, so the Google button stopped at the dialog —
+  owner read it as 'Google sign-in broken'. Endpoint + code
+  verified healthy; only guidance was unclear.
+- The Google-variant dialog now also shows: 'If you already
+  have an account, please tap Continue with Google below to
+  sign in. Only new registrations are closed.' (hidden on the
+  email path). Frontend-only; no new files. Commit: v1.13.3.
