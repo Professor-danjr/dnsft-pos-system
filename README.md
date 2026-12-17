@@ -51,6 +51,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.5.2** — Cleaner login dialog + stricter developer visibility: removed the
+  account status line (“Backend ready — …”) from the login popup, and the Backend
+  configuration section now shows **only** when the current page URL is the
+  developer link (`?dev=1`) — it is no longer saved on the device (legacy sticky
+  flag cleared on load; Hide button applies to the current page only).
 - **v1.5.1** — Google sign-in button now uses the official “Sign in with Google”
   button image (`signin-google.png`, provided by the user; trimmed + resized to
   874×168). Same `accGoogleBtn` handler/flow, own row under Login/Register.
@@ -59,7 +64,7 @@ Full grocery point-of-sale generator:
   modal). Selling/checkout is unchanged; once signed in, managing products also
   works offline (local save + cloud sync when online). Developer-only backend
   configuration is hidden from the account modal; enable it on a device with the
-  developer link `?dev=1` or by tapping the header version 5 times. The developer
+  developer link `?dev=1` (per page load only, never stored). The developer
   section also lists registered users with online/last-seen status (owner account
   only, gated server-side by the `ADMIN_EMAIL` env; presence updates via a
   once-a-minute heartbeat while signed in).

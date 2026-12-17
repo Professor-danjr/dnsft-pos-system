@@ -96,3 +96,5 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - Registered-users developer list: set the Worker secret `ADMIN_EMAIL` to the owner/developer account email (the account used to log in). In the app: open `?dev=1`, open the account modal, log in as the owner, then in Backend configuration (admin) tap Refresh user list. Presence (`seen:<uid>`) updates on login, every authenticated request, and a 60s heartbeat ping to /api/auth/me while signed in; online = seen within 90 seconds.
 
 - v1.5.1: Google sign-in button uses the official button image `signin-google.png` (root asset, user-provided, trimmed/resized 874x168). Same accGoogleBtn handler and OAuth flow; only the presentation changed.
+
+- v1.5.2: removed the account status line from the login dialog; Backend configuration (admin) now appears ONLY when the current page URL is the developer link (?dev=1) — dev mode is never stored on the device (legacy fm_dev_v1 flag is cleared on load), and the 5-tap version gesture was removed.

@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.5.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.5.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -61,9 +61,14 @@ function requireLoginForProducts(){
 }
 /* Developer tools (backend config) are hidden from regular users: enable via the
    developer link (?dev=1) or tapping the header version 5 times. Stored per device. */
-function devModeOn(){ try{ return localStorage.getItem("fm_dev_v1")==="1"; }catch(e){ return false; } }
+/* Developer tools (backend config) are hidden from regular users: visible only
+   when this page load's URL is the developer link (?dev=1). Never stored on the
+   device; the Hide button hides them again for the current page only. */
+var devExplicitOff=false;
+function devParamOn(){ try{ return new URLSearchParams(location.search).get("dev")==="1"; }catch(e){ return false; } }
+function devModeOn(){ return !devExplicitOff&&devParamOn(); }
 function applyDevMode(){ var s=$("accDevSection"); if(s) s.hidden=!devModeOn(); }
-function setDevMode(on){ try{ if(on) localStorage.setItem("fm_dev_v1","1"); else localStorage.removeItem("fm_dev_v1"); }catch(e){} applyDevMode(); }
+function setDevMode(on){ devExplicitOff=!on; applyDevMode(); }
 async function apiFetch(path,opts){
   opts=opts||{}; var headers={};
   if(opts.body!==undefined&&opts.body!==null) headers["Content-Type"]="application/json";
@@ -1365,11 +1370,11 @@ function bind(){
   $("barcodeInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var v=e.target.value.trim(); if(v){ if(addToCart(v,1)){ e.target.value=""; e.target.focus(); } } } });
   $("scanCamBtn").onclick=openScanChoice;
   $("accountBtn").onclick=function(){ syncAccountUI(); var cu=$("accCfgUrlInput"); if(cu){ cu.value=backendCfg().apiBase||""; } openOv("overlayAccountModal"); };
-  try{ if(new URLSearchParams(location.search).get("dev")==="1") setDevMode(true); }catch(e){}
+  try{ localStorage.removeItem("fm_dev_v1"); }catch(e){} /* clear legacy sticky dev flag from earlier builds */
   applyDevMode();
   var devHideBtn=$("accDevHideBtn"); if(devHideBtn) devHideBtn.onclick=function(){ setDevMode(false); toast("Developer tools hidden","ok"); };
   var devUsersBtn=$("accDevUsersBtn"); if(devUsersBtn) devUsersBtn.onclick=function(){ loadDevUsers(); };
-  var verEl=$("appVersionEl"); if(verEl){ var verTaps=[]; verEl.style.cursor="pointer"; verEl.addEventListener("click",function(){ var now=Date.now(); verTaps=verTaps.filter(function(t){ return now-t<3000; }); verTaps.push(now); if(verTaps.length>=5){ verTaps=[]; setDevMode(true); toast("Developer tools enabled","ok"); syncAccountUI(); openOv("overlayAccountModal"); loadDevUsers(); } }); }
+  /* (developer mode is enabled only by the ?dev=1 link — see devModeOn above) */
   $("accLoginBtn").onclick=function(){ cloudLogin($("accEmailInput").value.trim(),$("accPassInput").value); };
   $("accRegisterBtn").onclick=function(){ cloudSignUp($("accEmailInput").value.trim(),$("accPassInput").value); };
   $("accGoogleBtn").onclick=function(){ cloudGoogle(); };
