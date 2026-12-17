@@ -207,10 +207,10 @@ function renderProdGrid(){
   var g=$("prodGridEl"); g.innerHTML="";
   if(!list.length){
     if(!state.products.length){
-      g.innerHTML='<div style="padding:18px;text-align:center"><div style="font-size:34px">🧾</div><b>No products yet</b><div class="mut small" style="margin:6px 0 12px">Add your own products to start selling.<br>Tip: you can also import them via Inventory → Import CSV.</div><button class="btn" id="emptyAddBtn" type="button">＋ Add your first product</button></div>';
+      g.innerHTML='<div style="grid-column:1/-1;width:100%;padding:32px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;justify-content:center"><b>No products yet</b><div class="mut small" style="margin:6px 0 12px">Add your own products to start selling.<br>Tip: you can also import them via Inventory → Import CSV.</div><button class="btn" id="emptyAddBtn" type="button">＋ Add your first product</button></div>';
       var eb=$("emptyAddBtn"); if(eb) eb.onclick=function(){ openProductModal(null); };
     } else {
-      g.innerHTML='<div class="mut small" style="padding:18px">No products match. Try another search or add it in Inventory.</div>';
+      g.innerHTML='<div class="mut small" style="grid-column:1/-1;width:100%;padding:32px 18px;text-align:center">No products match. Try another search or add it in Inventory.</div>';
     }
     return;
   }
@@ -1173,7 +1173,6 @@ function bind(){
   $$(".tabBtn").forEach(function(b){ b.onclick=function(){ switchTab(b.dataset.tab); }; });
   $("prodSearchInput").oninput=function(e){ state.prodSearch=e.target.value; renderProdGrid(); };
   $("barcodeInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var v=e.target.value.trim(); if(v){ if(addToCart(v,1)){ e.target.value=""; e.target.focus(); } } } });
-  $("addBarcodeBtn").onclick=function(){ var v=$("barcodeInput").value.trim(); if(v&&addToCart(v,1)){ $("barcodeInput").value=""; } };
   $("scanCamBtn").onclick=openScanChoice;
   $("scannerCloseBtn").onclick=function(){ closeOv("overlayScannerModal"); };
   $("camFrontBtn").onclick=function(){ setCamFacing("user"); };
