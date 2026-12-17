@@ -94,3 +94,5 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - Developer tools note (same v1.5.0 build): the Backend configuration (admin) section is hidden from regular users in the account modal. On the developer's own device, open the developer link `https://dnsft-pos-system.vercel.app/?dev=1` once (or tap the header version 5 times) to reveal it; use Hide developer tools to lock it again. The flag is per-device localStorage (`fm_dev_v1`).
 
 - Registered-users developer list: set the Worker secret `ADMIN_EMAIL` to the owner/developer account email (the account used to log in). In the app: open `?dev=1`, open the account modal, log in as the owner, then in Backend configuration (admin) tap Refresh user list. Presence (`seen:<uid>`) updates on login, every authenticated request, and a 60s heartbeat ping to /api/auth/me while signed in; online = seen within 90 seconds.
+
+- v1.5.1: Google sign-in button uses the official button image `signin-google.png` (root asset, user-provided, trimmed/resized 874x168). Same accGoogleBtn handler and OAuth flow; only the presentation changed.

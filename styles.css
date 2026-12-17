@@ -272,3 +272,9 @@ body[data-view="mobile"] #cartCardEl::before{content:"";display:block;width:48px
 body[data-view="mobile"] #sheetScrimEl{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:79;display:none}
 body[data-view="mobile"].sheet-open #sheetScrimEl{display:block}
 body[data-view="mobile"] #cartBarEl{z-index:90}
+
+/* Official-style Google sign-in button (image) */
+#accGoogleBtn{background:none;border:none;padding:0;cursor:pointer;line-height:0}
+#accGoogleBtn img{height:42px;width:auto;display:block}
+#accGoogleBtn:active{transform:translateY(1px)}
+#accGoogleBtn:focus-visible{outline:2px solid #1a73e8;outline-offset:2px;border-radius:4px}
