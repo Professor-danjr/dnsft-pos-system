@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dansoft POS-SYSTEM</title>
+<meta name="description" content="Full point-of-sale: checkout, inventory management, receipt printing, barcode generator + camera scanner, sales history and dashboard.">
+</head>
+<body>
+<link rel="stylesheet" href="styles.css">
+<script src="vendor/qrcode.min.js"></script>
+<script src="vendor/JsBarcode.all.min.js"></script>
+<script src="vendor/html5-qrcode.min.js"></script>
+
+<div class="topbar"><div class="topbar-in">
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">Dansoft</span><small>POS-SYSTEM</small></div></div>
+  <div class="tabs">
+    <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
+    <button class="tabBtn" data-tab="inv">📦 Inventory</button>
+    <button class="tabBtn" data-tab="barcodes">🏷 Barcodes</button>
+    <button class="tabBtn" data-tab="receipts">🧾 Receipts</button>
+    <button class="tabBtn" data-tab="dash">📊 Dashboard</button>
+    <button class="tabBtn" data-tab="reports">Reports</button>
+  </div>
+  <div class="row" style="margin-left:auto">
+    <span class="clock" id="clockEl">—</span>
+    <button class="tabBtn" id="settingsBtn">⚙ Settings</button>
+  </div>
+</div></div>
+
+<div class="wrap">
+
+<!-- ============ CHECKOUT ============ -->
+<div class="view active" id="view-pos">
+  <div class="grid2">
+    <div class="card pad">
+      <div class="row">
+        <input id="prodSearchInput" class="grow" placeholder="🔍 Search products by name or SKU…">
+      </div>
+      <div class="row" style="margin-top:8px">
+        <input id="barcodeInput" class="grow mono" placeholder="Barcode — type/scan + Enter (USB scanners work here)" inputmode="numeric">
+        <button class="btn ghost" id="addBarcodeBtn">Add</button>
+        <button class="btn blue" id="scanCamBtn">Scanner</button>
+      </div>
+      <div class="chips" id="catChipsCtn"></div>
+      <div class="mut small" id="prodCountEl">—</div>
+      <div class="prodGrid" id="prodGridEl" style="margin-top:8px"></div>
+    </div>
+    <div class="card pad cartCard" id="cartCardEl">
+      <h3>🧾 Current sale</h3>
+      <input id="cartCustomerInput" placeholder="Customer name (optional)" style="width:100%">
+      <div class="row" style="margin-top:6px"><span class="mut small">Cashier</span><select id="cashierSelect" class="grow"></select></div>
+      <div id="cartEmptyEl" class="mut small" style="padding:16px;text-align:center">Cart is empty — tap products or scan a barcode to add.</div>
+      <div class="cartItems" id="cartItemsEl"></div>
+      <div class="tot">
+        <div class="r"><span class="mut">Subtotal</span><b id="subtotalEl">$0.00</b></div>
+        <div class="r"><span class="mut">Discount</span><b id="discountEl">−$0.00</b></div>
+        <div class="row">
+          <select id="discTypeSelect" style="width:110px"><option value="pct">% off</option><option value="amt">$ off</option><option value="scpwd">SC/PWD 20%</option></select>
+          <input id="discValInput" type="number" min="0" value="0" style="width:90px">
+          <span class="mut small">discount</span>
+        </div>
+        <div class="r"><span class="mut" id="taxLabelEl">Tax</span><b id="taxEl">$0.00</b></div>
+        <div class="grand"><span>TOTAL</span><span id="totalEl">$0.00</span></div>
+      </div>
+      <div class="payMethods">
+        <div class="payM active" data-pay="Cash">Cash</div>
+        <div class="payM" data-pay="Card">Card</div>
+        <div class="payM" data-pay="QR PH">QR PH</div>
+        <div class="payM" data-pay="Credit Card">Credit Card</div>
+      </div>
+      <div class="row">
+        <label class="f grow">Tendered<input id="tenderedInput" type="number" min="0" step="0.01" placeholder="0.00"></label>
+      </div>
+      <div class="quickCash" id="quickCashCtn" style="margin:8px 0">
+        <button data-amt="20">₱20</button><button data-amt="50">₱50</button><button data-amt="100">₱100</button><button data-amt="500">₱500</button><button data-exact="1">Exact</button>
+      </div>
+      <div class="changeBox"><span>Change</span><span id="changeEl">—</span></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="holdBtn">Hold</button>
+        <button class="btn ghost" id="clearCartBtn">Clear</button>
+      </div>
+      <button class="btn big" id="chargeBtn" style="margin-top:8px">Charge $0.00</button>
+      <div style="margin-top:10px"><div class="mut small" style="margin-bottom:4px">Held orders</div><div id="holdsRowCtn" class="row"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ INVENTORY ============ -->
+<div class="view" id="view-inv">
+  <div class="card pad">
+    <div class="row">
+      <h2 style="margin:0">📦 Inventory management</h2>
+      <span id="invStatsEl" class="row"></span>
+      <span style="margin-left:auto" class="row">
+        <button class="btn" id="addProductBtn">＋ Add product</button>
+      </span>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <input id="invSearchInput" class="grow" placeholder="Search name, SKU, category…">
+      <select id="invCatSelect"></select>
+      <select id="invStockSelect"><option value="All">All stock</option><option value="OK">OK</option><option value="Low">Low</option><option value="Out">Out</option></select>
+      <label class="row small" style="margin-left:auto">Tax %<input id="invTaxInput" type="number" min="0" step="0.1" style="width:76px"></label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="iconBtn" id="exportInvBtn">⬇ Export CSV</button>
+      <label class="iconBtn" style="cursor:pointer">⬆ Import CSV<input type="file" id="importInvInput" accept=".csv" hidden></label>
+      <button class="iconBtn" id="resetDemoBtn">↺ Reset catalogue</button>
+      <span class="mut small">Tip: use − / ＋ in the Stock column for quick receive / sale adjustments. Drag ⋮⋮ to reorder a row — on phones, tap ▲▼ instead.</span>
+    </div>
+    <div style="overflow:auto;margin-top:8px">
+    <table class="tbl"><thead><tr><th style="width:40px;text-align:center" title="Drag to reorder"></th><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody id="invTableBodyEl"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<!-- ============ BARCODES ============ -->
+<div class="view" id="view-barcodes">
+  <div class="grid2e">
+    <div class="card pad">
+      <h3>🏷 Barcode generator</h3>
+      <label class="f">Product<select id="bcProductSelect"><option value="__custom">Custom value…</option></select></label>
+      <div class="row" style="margin-top:8px">
+        <label class="f">Format<select id="bcFormatSelect"><option value="CODE128">CODE128 (any)</option><option value="EAN13">EAN-13</option><option value="UPC">UPC-A</option></select></label>
+        <label class="f grow">Value<input id="bcValueInput" class="mono" value="600100100001"></label>
+      </div>
+      <div class="card pad" style="margin-top:10px;text-align:center;background:#f8fafc">
+        <div class="small mut" id="bcPreviewNameEl">—</div>
+        <div id="bcPreviewCtn"><svg id="bcPreviewSvg" style="width:100%;height:110px"></svg></div>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" id="bcDownloadSvgBtn">⬇ SVG</button>
+        <button class="btn ghost" id="bcDownloadPngBtn">⬇ PNG</button>
+        <button class="btn" id="bcPrintOneBtn">🖨 Print label</button>
+      </div>
+      <div class="mut small" style="margin-top:8px">CODE128 encodes any SKU. EAN-13 auto-computes its check digit from the first 12 digits. Print single labels or build a sheet below.</div>
+    </div>
+    <div class="card pad">
+      <h3>Barcode scanner</h3>
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn blue grow" id="scanCamBtn2">Camera Scanner</button>
+        <button class="btn dark grow" id="scanDevBtn2">Barcode Device Scanner</button>
+      </div>
+      <div class="row">
+        <input id="scanManualInput" class="grow mono" placeholder="Enter / scan barcode manually…" inputmode="numeric">
+        <button class="btn ghost" id="scanLookupBtn">Lookup</button>
+      </div>
+      <div class="row" style="margin-top:10px;justify-content:space-between">
+        <b class="small">🧾 Scanned items (<span id="scanCountTabEl">0</span>)</b>
+        <button class="iconBtn" id="scanClearTabBtn">Clear list</button>
+      </div>
+      <div id="scanLogTabEl" style="max-height:220px;overflow:auto;margin-top:4px"></div>
+      <div class="changeBox" style="margin-top:8px"><span>Scanned total</span><span id="scanTotalTabEl">₱0.00</span></div>
+      <button class="btn big" id="scanPayNowTabBtn" style="margin-top:8px">💵 Pay</button>
+      <div id="scannerResultEl"></div>
+      <div class="mut small" style="margin-top:8px">Pick a scanner above. Camera Scanner uses your camera as the reader. Barcode Device Scanner uses a USB / Bluetooth handheld scanner (acts as a keyboard): open it, click the capture field, then scan — codes add instantly.</div>
+      <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+      <h3>🖨 Label sheet (one barcode per item)</h3>
+      <div id="labelQtyCtn" style="max-height:240px;overflow:auto"></div>
+      <div class="labelSheet" id="labelSheetPreviewEl" style="margin-top:10px"></div>
+      <button class="btn dark" id="printLabelsBtn" style="margin-top:10px;width:100%">🖨 Print label sheet</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ RECEIPTS ============ -->
+<div class="view" id="view-receipts">
+  <div class="card pad">
+    <div class="row"><h2 style="margin:0">🧾 Receipts & sales history</h2><span style="margin-left:auto" class="row"><button class="iconBtn" id="exportSalesBtn">⬇ Export sales CSV</button></span></div>
+    <div class="row" style="margin-top:8px"><input id="receiptSearchInput" class="grow" placeholder="Search receipt ID or customer…"><span id="receiptSummaryEl" class="row"></span></div>
+    <div id="receiptListEl" style="margin-top:10px"></div>
+  </div>
+</div>
+
+<!-- ============ DASHBOARD ============ -->
+<div class="view" id="view-dash">
+  <div class="kpis">
+    <div class="card kpi"><div class="l">Today sales</div><div class="v" id="kpiSalesEl">$0</div></div>
+    <div class="card kpi"><div class="l">Today transactions</div><div class="v" id="kpiTxEl">0</div></div>
+    <div class="card kpi"><div class="l">Avg ticket</div><div class="v" id="kpiAvgEl">$0</div></div>
+    <div class="card kpi"><div class="l">Low stock SKUs</div><div class="v" id="kpiLowEl">0</div></div>
+  </div>
+  <div class="grid2e">
+    <div class="card pad"><h3>📈 Last 7 days</h3><div class="bars" id="chart7El"></div></div>
+    <div class="card pad"><h3>🏆 Top sellers</h3><div id="topItemsEl"></div></div>
+  </div>
+  <div class="card pad" style="margin-top:14px"><h3>⚠️ Low stock alerts</h3><div id="lowStockEl"></div></div>
+</div>
+
+<!-- ============ REPORTS ============ -->
+<div class="view" id="view-reports">
+  <div class="card pad">
+    <div class="row"><h2 style="margin:0">Payment reports</h2>
+      <span style="margin-left:auto" class="row">
+        <select id="repRangeSelect"><option value="today">Today</option><option value="7d">Last 7 days</option><option value="all">All time</option></select>
+        <button class="iconBtn" id="exportRepBtn">⬇ Export CSV</button>
+      </span>
+    </div>
+    <div class="kpis" id="repKpisEl" style="margin-top:12px"></div>
+    <div class="card pad" style="margin-top:4px;background:#f8fafc" id="shiftCardEl">
+      <div class="row" style="justify-content:space-between"><b>Shift & cash drawer</b><span class="mut small" id="shiftStatusEl">—</span></div>
+      <div id="shiftOpenBox" class="row" style="margin-top:8px">
+        <label class="f">Opening cash<input id="shiftOpenInput" type="number" min="0" step="0.01" placeholder="0.00" style="width:130px"></label>
+        <button class="btn" id="shiftOpenBtn">Open shift</button>
+      </div>
+      <div id="shiftCloseBox" hidden>
+        <div class="row" style="margin-top:8px">
+          <span class="tag grey" id="shiftExpectedEl">Expected: —</span>
+          <label class="f">Counted cash<input id="shiftCountInput" type="number" min="0" step="0.01" placeholder="0.00" style="width:130px"></label>
+          <button class="btn" id="shiftCloseBtn">Close shift</button>
+        </div>
+        <div class="mut small" id="shiftDiffEl" style="margin-top:6px"></div>
+      </div>
+      <div class="mut small" id="shiftLastEl" style="margin-top:6px"></div>
+    </div>
+    <div class="grid2e" style="margin-top:12px">
+      <div class="card pad"><h3>Share by payment method</h3><div class="bars" id="repBarsEl"></div></div>
+      <div class="card pad"><h3>Breakdown</h3><div id="repTableEl"></div></div>
+    </div>
+    <div class="grid2e" style="margin-top:12px">
+      <div class="card pad"><h3>Profit by product</h3><div id="repProfitEl"></div></div>
+      <div class="card pad"><h3>By cashier</h3><div id="repCashierEl"></div></div>
+    </div>
+    <div class="mut small" id="repNoteEl" style="margin-top:8px"></div>
+  </div>
+</div>
+
+</div><!-- /wrap -->
+
+<!-- ============ MODALS ============ -->
+<div class="overlay" id="overlayProductModal"><div class="modal wide">
+  <div class="modal-h"><b id="productModalTitle">Add product</b><button class="x" data-close="overlayProductModal">✕</button></div>
+  <div class="modal-b"><div class="formGrid">
+    <label class="f">Name<input id="pNameInput" placeholder="e.g. Fresh Milk 1L"></label>
+    <label class="f">SKU / Barcode<div class="row"><input id="pSkuInput" class="mono grow" inputmode="numeric"><button class="iconBtn" id="genSkuBtn">↻</button></div></label>
+    <label class="f full">Photo (optional)<div class="row"><img id="pPhotoPreviewEl" style="width:64px;height:64px;object-fit:cover;border-radius:12px;border:1.5px solid var(--line);display:none"><input type="file" id="pPhotoInput" accept="image/*"><button class="iconBtn" id="pPhotoClearBtn" type="button">Remove</button></div><span class="mut" style="font-weight:600">JPG/PNG from your device — auto-shrunk to save space.</span></label>
+    <label class="f">Category<input id="pCatInput" list="catList" value="Produce"><datalist id="catList"><option value="Produce"></option><option value="Dairy"></option><option value="Bakery"></option><option value="Meat"></option><option value="Beverages"></option><option value="Snacks"></option><option value="Frozen"></option><option value="Household"></option></datalist></label>
+    <label class="f">Price<input id="pPriceInput" type="number" min="0" step="0.01"></label>
+    <label class="f">Cost<input id="pCostInput" type="number" min="0" step="0.01"></label>
+    <label class="f">Stock<input id="pStockInput" type="number" min="0" step="1"></label>
+    <label class="f">Unit<select id="pUnitSelect"><option value="pcs">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="pack">pack</option></select></label>
+    <label class="f">Low-stock alert at<input id="pLowInput" type="number" min="0" step="1"></label>
+    <label class="f">Badge text (for new items)<input id="pBadgeInput" maxlength="12" placeholder="NEW"></label>
+    <label class="f">Badge color<input id="pBadgeColorInput" type="color" value="#ec4899" style="height:38px;padding:4px"></label>
+  </div></div>
+  <div class="modal-f"><button class="btn ghost" data-close="overlayProductModal">Cancel</button><button class="btn" id="saveProductBtn">💾 Save product</button></div>
+</div></div>
+
+<div class="overlay" id="overlayReceiptModal"><div class="modal">
+  <div class="modal-h"><b>Receipt</b><button class="x" data-close="overlayReceiptModal">✕</button></div>
+  <div class="modal-b"><div id="receiptViewEl"></div></div>
+  <div class="modal-f"><button class="btn ghost" data-close="overlayReceiptModal">Close</button><button class="btn" id="printReceiptBtn">🖨 Print</button></div>
+</div></div>
+
+<div class="overlay" id="overlaySuccessModal"><div class="modal">
+  <div class="modal-h"><b>✅ Sale complete</b><button class="x" data-close="overlaySuccessModal">✕</button></div>
+  <div class="modal-b"><div id="successReceiptEl"></div></div>
+  <div class="modal-f"><button class="btn ghost" id="successNewBtn">New sale</button><button class="btn" id="successPrintBtn">🖨 Print receipt</button></div>
+</div></div>
+
+<div class="overlay" id="overlayScannerModal"><div class="modal">
+  <div class="modal-h"><b>Camera Scanner</b><button class="x" id="scannerCloseBtn">✕</button></div>
+  <div class="modal-b">
+    <div class="scanModeBar">
+      <button class="scanModeBtn active" id="scanModeCamBtn1">Camera Scanner</button>
+      <button class="scanModeBtn" id="scanModeDevBtn1">Barcode Device Scanner</button>
+    </div>
+    <div id="qrReaderEl"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="iconBtn camFaceBtn" id="camFrontBtn" type="button">Front camera</button>
+      <button class="iconBtn camFaceBtn" id="camBackBtn" type="button">Rear camera</button>
+      <span class="mut small" id="camFacingEl"></span>
+    </div>
+    <div class="mut small" id="scannerStatusEl" style="margin-top:8px">Starting…</div>
+    <label class="row small mut" style="margin-top:8px;cursor:pointer"><input type="checkbox" id="quickScanModalCheck"> Quick-scan mode — add items without popup</label>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <b class="small">🧾 Scanned items (<span id="scanCountEl">0</span>)</b>
+      <button class="iconBtn" id="scanClearBtn">Clear list</button>
+    </div>
+    <div id="scanLogEl" style="max-height:200px;overflow:auto;margin-top:4px"></div>
+    <div class="changeBox" style="margin-top:8px"><span>Scanned total</span><span id="scanTotalEl">—</span></div>
+    <button class="btn big" id="scanPayNowBtn" style="margin-top:8px">💵 Pay</button>
+    <div id="scannerResultInlineEl"></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="overlayScanChoiceModal"><div class="modal">
+  <div class="modal-h"><b>Choose scanner</b><button class="x" data-close="overlayScanChoiceModal">✕</button></div>
+  <div class="modal-b">
+    <div class="scanChoice">
+      <button class="scanOpt" id="choiceCamBtn">
+        <img class="scanOptImg" src="scan-camera.png" alt="Camera scanner">
+        <span class="scanOptTitle">Camera Scanner</span>
+        <span class="scanOptDesc">Use this device's camera as the reader. Point it at a barcode — items add automatically.</span>
+      </button>
+      <button class="scanOpt" id="choiceDevBtn">
+        <img class="scanOptImg" src="scan-device.png" alt="Barcode device scanner">
+        <span class="scanOptTitle">Barcode Device Scanner</span>
+        <span class="scanOptDesc">Use a USB / Bluetooth handheld scanner (keyboard wedge). Plug it in, open the capture panel, then scan.</span>
+      </button>
+    </div>
+    <div class="mut small" style="margin-top:10px">Your choice is remembered on this device. You can switch anytime from the top of either scanner panel.</div>
+  </div>
+</div></div>
+
+<div class="overlay" id="overlayDeviceModal"><div class="modal">
+  <div class="modal-h"><b>Barcode Device Scanner</b><button class="x" id="deviceCloseBtn">✕</button></div>
+  <div class="modal-b">
+    <div class="scanModeBar">
+      <button class="scanModeBtn" id="scanModeCamBtn2">Camera Scanner</button>
+      <button class="scanModeBtn active" id="scanModeDevBtn2">Barcode Device Scanner</button>
+    </div>
+    <div class="row" style="justify-content:space-between">
+      <span class="devStatus" id="deviceStatusEl">Not connected — scan once to pair</span>
+      <button class="iconBtn" id="deviceFocusBtn">Focus capture field</button>
+    </div>
+    <label class="f" style="margin-top:10px">Scanner capture — click the field, then scan with your handheld device<input id="scanDevInput" class="mono" placeholder="Click here, then scan…" inputmode="numeric" autocomplete="off"></label>
+    <div class="row" style="margin-top:8px">
+      <button class="btn ghost" id="scanDevAddBtn">Add</button>
+      <button class="btn blue" id="scanDevTestBtn">Test scan</button>
+    </div>
+    <div class="mut small" id="deviceHintEl" style="margin-top:8px">A paired scanner types very fast (many keys per second) and ends with Enter — this panel detects that pattern to confirm pairing. You can also type a code manually and press Add.</div>
+    <label class="row small mut" style="margin-top:8px;cursor:pointer"><input type="checkbox" id="quickScanDevCheck"> Quick-scan mode — add items without popup</label>
+    <div class="row" style="margin-top:10px;justify-content:space-between">
+      <b class="small">🧾 Scanned items (<span id="scanCountDevEl">0</span>)</b>
+      <button class="iconBtn" id="scanClearDevBtn">Clear list</button>
+    </div>
+    <div id="scanLogDevEl" style="max-height:200px;overflow:auto;margin-top:4px"></div>
+    <div class="changeBox" style="margin-top:8px"><span>Scanned total</span><span id="scanTotalDevEl">—</span></div>
+    <button class="btn big" id="scanPayNowDevBtn" style="margin-top:8px">💵 Pay</button>
+    <div id="scannerResultDevEl"></div>
+  </div>
+</div></div>
+
+<div class="overlay" id="overlayScanResultModal"><div class="modal">
+  <div class="modal-h"><b id="scanResultTitleEl">Added to cart</b><button class="x" id="scanResultXBtn">✕</button></div>
+  <div class="modal-b">
+    <div id="scanResultBodyEl"></div>
+    <label class="row small mut" style="margin-top:12px;cursor:pointer"><input type="checkbox" id="quickScanCheck"> Skip this popup while scanning (quick-scan mode)</label>
+  </div>
+  <div class="modal-f"><button class="btn ghost" id="scanAddMoreBtn">➕ Add more</button><button class="btn" id="scanPayBtn">💵 Pay</button></div>
+</div></div>
+
+<div class="overlay" id="overlaySettingsModal"><div class="modal">
+  <div class="modal-h"><b>⚙ Store settings</b><button class="x" data-close="overlaySettingsModal">✕</button></div>
+  <div class="modal-b"><div class="formGrid">
+    <label class="f full">Store name<input id="sNameInput"></label>
+    <label class="f full">Address<input id="sAddrInput"></label>
+    <label class="f">Phone<input id="sPhoneInput"></label>
+    <label class="f">Tax rate %<input id="sTaxInput" type="number" min="0" step="0.1"></label>
+    <label class="f">Currency symbol<input id="sCurrInput" maxlength="3"></label>
+    <label class="f full">Receipt footer<textarea id="sFooterInput" rows="3"></textarea></label>
+    <label class="f full">Cashiers (comma-separated)<input id="sCashiersInput" placeholder="e.g. Ana, Ben, Cruz"></label>
+    <label class="f">Void / refund PIN (optional)<input id="sPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Empty = no PIN"></label>
+    <div class="f full"><span>View mode (this device)</span><div class="row" style="margin-top:6px"><button class="chip" id="viewAutoBtn" type="button">Auto</button><button class="chip" id="viewMobileBtn" type="button">Mobile</button><button class="chip" id="viewDesktopBtn" type="button">Desktop</button></div><span class="mut" style="font-weight:600">Mobile = big single-column layout. Desktop = wide multi-column layout.</span></div>
+    <div class="f full row" style="align-items:end">
+      <button class="iconBtn" id="exportBackupBtn" type="button">⬇ Backup data</button>
+      <label class="iconBtn" style="cursor:pointer">⬆ Restore backup<input type="file" id="importBackupInput" accept=".json,application/json" hidden></label>
+      <span class="mut small">Backup saves products, sales, shifts, settings — everything.</span>
+    </div>
+  </div></div>
+  <div class="modal-f"><button class="btn ghost" data-close="overlaySettingsModal">Cancel</button><button class="btn" id="saveSettingsBtn">💾 Save</button></div>
+</div></div>
+
+<div class="overlay" id="overlayPayModal"><div class="modal">
+  <div class="modal-h"><b>💵 Payment</b><button class="x" data-close="overlayPayModal">✕</button></div>
+  <div class="modal-b">
+    <div class="row" style="justify-content:space-between;align-items:baseline">
+      <span class="mut small" id="payLinesEl">—</span>
+      <b style="font-size:24px" id="payTotalEl">₱0.00</b>
+    </div>
+    <div class="payGrid">
+      <div class="payOpt" data-pay="Cash">Cash</div>
+      <div class="payOpt" data-pay="Card">Card</div>
+      <div class="payOpt" data-pay="QR PH">QR PH</div>
+      <div class="payOpt" data-pay="Credit Card">Credit Card</div>
+    </div>
+    <div id="payCashBox">
+      <label class="f">Cash tendered<input id="payTenderedInput" type="number" min="0" step="0.01" placeholder="0.00"></label>
+      <div class="quickCash" id="payQuickCtn" style="margin:8px 0">
+        <button data-amt="20">₱20</button><button data-amt="50">₱50</button><button data-amt="100">₱100</button><button data-amt="500">₱500</button><button data-exact="1">Exact</button>
+      </div>
+      <div class="changeBox"><span>Change</span><span id="payChangeEl">—</span></div>
+    </div>
+    <div id="payQRBox" hidden>
+      <div class="qrBox">
+        <div id="payQREl"></div>
+        <div class="mono small" style="margin-top:8px">Ref: <b id="payQRRefEl">—</b></div>
+        <div class="mut small" style="margin-top:6px">Customer scans with any QRPh / bank / e-wallet app, then tap Confirm. Demo code — no real money moves.</div>
+      </div>
+    </div>
+    <div id="payCardBox" hidden>
+      <b class="small" id="payCardTitleEl">Card payment</b>
+      <label class="f" style="margin-top:8px">Approval code / last 4 digits (optional)<input id="payCardRefInput" placeholder="e.g. 1234"></label>
+      <div class="mut small" style="margin-top:6px">Confirm the charge on the terminal, then tap Confirm below.</div>
+    </div>
+  </div>
+  <div class="modal-f"><button class="btn ghost" data-close="overlayPayModal">← Back</button><button class="btn" id="payConfirmBtn">✅ Confirm</button></div>
+</div></div>
+
+<div class="overlay" id="overlayPinModal"><div class="modal" style="max-width:360px">
+  <div class="modal-h"><b>Manager PIN required</b><button class="x" id="pinCancelXBtn">✕</button></div>
+  <div class="modal-b">
+    <div class="mut small" id="pinPromptEl">Enter the void PIN to continue.</div>
+    <label class="f" style="margin-top:10px">PIN<input id="pinInput" type="password" inputmode="numeric" maxlength="6" placeholder="••••" style="font-size:20px;text-align:center;letter-spacing:6px"></label>
+    <div class="mut small" id="pinErrEl" style="color:#b91c1c;margin-top:6px" hidden>Wrong PIN — try again.</div>
+  </div>
+  <div class="modal-f"><button class="btn ghost" id="pinCancelBtn">Cancel</button><button class="btn" id="pinOkBtn">Confirm</button></div>
+</div></div>
+
+<button id="cartBarEl"><span id="cartBarCountEl">0 items</span><b id="cartBarTotalEl">₱0.00</b><span id="cartBarActionEl">View sale →</span></button>
+<div id="toastCtn"></div>
+<div id="printAreaEl"></div>
+
+<style>html{color-scheme:light}</style>
+<script src="app.js"></script>
+
+</body>
+</html>

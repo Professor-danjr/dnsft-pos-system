@@ -1,0 +1,102 @@
+> **Deployed build:** starts with an EMPTY catalogue (no demo products) — add your products in Inventory, and set your store name in Settings.
+
+# Resto Bar (POS-SYSTEM) — project notes
+
+## What this is
+Full grocery point-of-sale generator:
+- **Checkout (POS)**: product grid + search + barcode entry, cart, discounts
+  (incl. % / fixed / SC-PWD 20% senior/PWD with VAT exemption), tax, payment
+  dialog (Cash / Card / QR PH / Credit Card) with tendered/change, on-duty
+  cashier select, hold & resume, USB-wedge + camera scanning.
+- **Shifts**: open/close with opening cash, expected drawer (opening + cash
+  sales of the shift), counted cash and over/short difference. Sales are
+  stamped with cashier + shift.
+- **Staff & security**: cashier list in Settings, optional manager PIN gate
+  for voids/refunds.
+- **Backup**: one-file JSON backup (products, sales, shifts, settings, prefs)
+  and restore in Settings.
+- **Scan tape**: one line per item (repeated scans merge into `×qty`),
+  auto total updates; per-scan checkout popup (Add more / Pay) with optional quick-scan mode.
+- **Inventory**: CRUD products, stock adjust, low-stock alerts, CSV import/export,
+  per-product barcode labels. Rows reorder by dragging the ⋮⋮ handle
+  (starts immediately; the row floats with the pointer/finger), with ▲▼
+  tap buttons on phones (≤640px, larger touch targets); order
+  persists and the POS grid follows it.
+- **Barcodes**: generator (CODE128 / EAN-13 / UPC-A) with SVG + PNG download and
+  label-sheet printing; camera scanner with product lookup.
+- **Receipts**: sale history, receipt reprint (80mm layout), void/refund with restock.
+- **Reports**: payment-method breakdown (Cash / Card / QR PH / Credit Card) —
+  collected total, transaction count, avg ticket, top method, share bars and a
+  per-method table, with Today / 7 days / All-time filter and CSV export.
+  Plus gross profit + margin KPIs, profit-by-product and by-cashier tables.
+  Cost is stamped on each sale item (older sales fall back to current cost).
+  Voided receipts are excluded.
+- **Dashboard**: KPIs, 7-day sales chart, top sellers, low-stock list.
+- **Settings**: store name/address/phone, tax rate, currency, receipt footer.
+
+## File layout
+- `main.pjs` — `$meta` + `kv` import + store defaults.
+- `src/logo.png` — header logo (512px wide, transparent bg; Dansoft cat
+  artwork, edge-connected white flood-filled so enclosed whites incl. the
+  white "DAN" lettering survive on the black header). Rebuilt from the
+  user-supplied artwork by flood-filling white connected to the image border;
+  re-run that recipe if the artwork changes.
+- `src/scan-camera.png`, `src/scan-device.png` — scanner picker photos
+  (user uploads, white backgrounds flood-filled to transparent, ~300KB each).
+  Camera option shows phone/tablet/webcam scanning; device option shows the
+  handheld gun. Interior whites (QR code, barcode label) were enclosed, so
+  only the edge-connected background was removed.
+- `index.html` — app shell (header, tabs, modals, print area) + local
+  `<script>` includes from `src/vendor/` (offline-safe).
+- `src/vendor/` — vendored JS: qrcodejs 1.0.0, JsBarcode 3.8.0,
+  html5-qrcode 2.3.8 (copies of the pinned CDN builds).
+- `src/styles.css` — all styling + print CSS.
+- `src/app.js` — all logic (classic script, globals via `root` for kv).
+
+## Persistence
+Dual-write storage wrapper in `src/app.js` (`Store` object):
+- Primary: `localStorage` keys `fm_products_v1`, `fm_sales_v1`, `fm_settings_v1`,
+  `fm_holds_v1`, `fm_seq_v1` (fast, synchronous).
+- Backup/sync: `root.kv.store` (`kv-plugin`) when available — loaded on boot,
+  written through on every save. Survives IndexedDB-capable browsers with larger quota.
+
+If kv is missing/blocked the app still works on localStorage alone.
+
+## Barcode details
+- Product SKUs are 12-digit numeric strings → render as CODE128 by default
+  (works for any value). EAN-13/UPC-A offered in the generator with validation
+  + auto check-digit computation.
+- Rendering via JsBarcode CDN (`JsBarcode.all.min.js`). If CDN blocked, a built-in
+  canvas fallback draws pseudo-bars so labels/receipts still print.
+- Scanning: Camera Scanner via vendored html5-qrcode (environment camera) OR
+  Barcode Device Scanner for USB/Bluetooth handheld (keyboard wedge) with its
+  own capture panel, pair-on-first-scan status, and test-scan button. A global
+  fast-typing detector also routes wedge scans through the scan pipeline, and
+  the checkout/barcode inputs accept typed codes. Scanner choice persists in
+  `fm_scanmode_v1`. Camera Scanner defaults to the **front** camera
+  (`facingMode:"user"`, mirrored preview) with Front/Rear toggle buttons
+  (`camFrontBtn`/`camBackBtn`); the choice persists in `fm_camfacing_v1`
+  (`environment` = rear) and auto-falls back to the other camera if the
+  requested one is unavailable. All JS libs (qrcode, JsBarcode, html5-qrcode) are vendored
+  under `src/vendor/` — no CDN needed, works fully offline.
+
+## Printing
+- Receipt: 80mm `.receipt` layout rendered into `#printAreaEl`, printed with
+  `@media print` CSS that hides the app and shows only the receipt.
+- Labels: 3-column label sheet in `#printAreaEl` with `.label-sheet` grid.
+  Exactly **one barcode per item** — ticking an item prints a single label
+  for it, regardless of cart quantity or repeated scans.
+
+## Rebuild / maintenance notes
+- No build step. Edit `src/*.js/css` + `index.html` directly; preview updates on reload.
+- Seed catalogue lives in `seedProducts()` inside `src/app.js` — it now holds
+  the store's own products (with photos embedded), so fresh devices open with
+  the real catalogue. Bump storage keys (`_v2`) if the schema changes.
+- **Deploy zip variant:** the GitHub/Vercel zip is built with an EMPTY seed
+  catalogue (`SEED_PHOTOS={}` + `seedProducts()` returns `[]`, parse-checked)
+  so each deployer adds their own products; the generator `src/app.js` keeps
+  the 9 Resto Bar seeds. Re-apply that transform on every deploy-zip rebuild.
+  First-run empty states (POS "Add your first product" CTA, Inventory hint)
+  are in the shared app code.
+- CDN pins: jsbarcode@3.8.0, html5-qrcode@2.3.8. If swapping versions, re-test
+  generator + scanner on desktop and a phone viewport (390x844).
