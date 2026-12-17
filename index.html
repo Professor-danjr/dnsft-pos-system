@@ -39,7 +39,7 @@
 <script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.8.7</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.10.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -47,6 +47,7 @@
     <button class="tabBtn" data-tab="receipts">🧾 Receipts</button>
     <button class="tabBtn" data-tab="dash">📊 Dashboard</button>
     <button class="tabBtn" data-tab="reports">Reports</button>
+    <button class="tabBtn" id="devTabBtn" data-tab="dev" hidden>🧪 Developer</button>
   </div>
   <div class="row" style="margin-left:auto">
     <span class="clock" id="clockEl">—</span>
@@ -60,6 +61,50 @@
 
 <div class="wrap">
 
+<!-- ============ DEVELOPER (owner account only; ?dev=1 also reveals it locally) ============ -->
+<div class="view" id="view-dev">
+  <div class="card pad">
+    <div style="font-weight:700;font-size:18px;margin-bottom:12px">🧪 Developer</div>
+    <div class="row">
+      <button class="btn blue" id="devControlsBtn" type="button">🎛 Controls</button>
+      <button class="btn" id="devPushBtn" type="button">📢 Push Pop-up Message</button>
+    </div>
+    <div id="devControlsPanel" hidden style="margin-top:16px">
+      <div class="row">
+        <button class="btn ghost" id="devHealthBtn" type="button">Check backend health</button>
+        <button class="btn ghost" id="devUsersBtn" type="button">Refresh online users</button>
+      </div>
+      <div id="devHealthEl" class="mut" style="margin-top:8px"></div>
+      <div id="devUsersEl" style="margin-top:8px"></div>
+      <hr>
+      <div><b>Current broadcast pop-up:</b> <span id="devBroadcastNowEl" class="mut">—</span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="btn ghost" id="devBroadcastRefreshBtn" type="button">Refresh status</button>
+        <button class="btn ghost" id="devBroadcastClearBtn" type="button">🗑 Clear / stop pop-up</button>
+      </div>
+      <div id="devControlsStatusEl" class="mut" style="margin-top:8px"></div>
+    </div>
+    <div id="devPushPanel" hidden style="margin-top:16px">
+      <div class="formGrid">
+        <label class="f full">Title<input id="bcTitleInput" maxlength="80" placeholder="e.g. 📢 Paalala"></label>
+        <label class="f full">Message<textarea id="bcMessageInput" rows="4" maxlength="1000" placeholder="Message na lalabas sa pop-up..."></textarea></label>
+        <label class="f">Button 1 text<input id="bcBtn1Input" maxlength="40" placeholder="OK"></label>
+        <label class="f">Button 2 text (optional)<input id="bcBtn2Input" maxlength="40" placeholder="Empty = no second button"></label>
+        <div class="f full">
+          <span class="mut" style="font-weight:600">Show mode</span>
+          <div class="row" style="margin-top:6px;gap:18px;flex-wrap:wrap">
+            <label><input type="checkbox" id="bcModeOnceCheck"> One time</label>
+            <label><input type="checkbox" id="bcModeEveryCheck" checked> Every open ng website</label>
+            <label><input type="checkbox" id="bcNonCancelCheck"> Non-cancelable</label>
+          </div>
+          <span class="mut small">One time = makikita lang ng isang beses ng bawat device. Every open = lalabas tuwing bubuksan ang website. Non-cancelable = walang ✕; ang buttons lang ang makakapagsara.</span>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px"><button class="btn" id="bcDeployBtn" type="button">🚀 Deploy pop-up</button></div>
+      <div id="bcStatusEl" class="mut" style="margin-top:8px"></div>
+    </div>
+  </div>
+</div>
 <!-- ============ CHECKOUT ============ -->
 <div class="view active" id="view-pos">
   <div class="grid2">
@@ -423,6 +468,7 @@
     <label class="f">Currency symbol<input id="sCurrInput" maxlength="3"></label>
     <label class="f full">Receipt footer<textarea id="sFooterInput" rows="3"></textarea></label>
     <label class="f full">Cashiers (comma-separated)<input id="sCashiersInput" placeholder="e.g. Ana, Ben, Cruz"></label>
+    <label class="f full">Cashier nickname (shows on receipts after login)<input id="sNicknameInput" maxlength="24" placeholder="e.g. Danilo"></label>
     <label class="f">Void / refund PIN (optional)<input id="sPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Empty = no PIN"></label>
     <div class="f full"><span>View mode (this device)</span><div class="row" style="margin-top:6px"><button class="chip" id="viewAutoBtn" type="button">Auto</button><button class="chip" id="viewMobileBtn" type="button">Mobile</button><button class="chip" id="viewDesktopBtn" type="button">Desktop</button></div><span class="mut" style="font-weight:600">Mobile = big single-column layout. Desktop = wide multi-column layout.</span></div>
     <div class="f full row" style="align-items:end">
@@ -480,6 +526,19 @@
   <div class="modal-f"><button class="btn ghost" id="pinCancelBtn">Cancel</button><button class="btn" id="pinOkBtn">Confirm</button></div>
 </div></div>
 
+<div class="overlay" id="overlayNicknameModal"><div class="modal" style="max-width:420px">
+  <div class="modal-h"><b>👋 Cashier nickname</b><button class="x" id="nicknameXBtn">✕</button></div>
+  <div class="modal-b">
+    <div class="mut small">Ilagay ang nickname ng cashier — ito ang lalabas sa resibo bilang pangalan ng cashier tuwing magbebenta.</div>
+    <label class="f" style="margin-top:10px">Nickname<input id="nicknameInput" maxlength="24" placeholder="e.g. Danilo" autocomplete="nickname"></label>
+  </div>
+  <div class="modal-f"><button class="btn ghost" id="nicknameSkipBtn">Skip muna</button><button class="btn" id="nicknameSaveBtn">💾 Save nickname</button></div>
+</div></div>
+<div class="overlay" id="overlayBroadcastModal"><div class="modal" style="max-width:460px">
+  <div class="modal-h"><b id="broadcastTitleEl">Notice</b><button class="x" id="broadcastXBtn">✕</button></div>
+  <div class="modal-b"><div id="broadcastMessageEl" style="white-space:pre-wrap"></div></div>
+  <div class="modal-f"><button class="btn ghost" id="broadcastBtn2El" hidden>Close</button><button class="btn" id="broadcastBtn1El">OK</button></div>
+</div></div>
 <button id="cartBarEl"><span id="cartBarCountEl">0 items</span><b id="cartBarTotalEl">₱0.00</b><span id="cartBarActionEl">View sale →</span></button>
 <div id="toastCtn"></div>
 <div id="printAreaEl"></div>

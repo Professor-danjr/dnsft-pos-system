@@ -158,7 +158,7 @@ export async function getAuthUser(request, env) {
   const payload = await verifyToken(env.AUTH_SECRET, m[1].trim());
   if (!payload || !payload.sub) return null;
   try { var st = kv(env); if (st) await st.put("seen:" + payload.sub, String(Date.now())); } catch (e) {}
-  return { id: payload.sub, email: payload.email || "" };
+  return { id: payload.sub, email: payload.email || "", admin: isAdminEmail(env, payload.email || "") };
 }
 
 export function kvMissing() {

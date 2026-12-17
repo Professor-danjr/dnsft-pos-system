@@ -51,6 +51,31 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.10.0** — Developer tab + broadcast pop-up (owner request):
+  a top **🧪 Developer** tab appears only for the developer (owner)
+  account (`cloudUser.admin` from `/api/auth/me|login|register`,
+  backend `ADMIN_EMAIL`) or with the local `?dev=1` link. Its view has
+  two buttons for now: **Controls** (backend health, registered/online
+  users, current broadcast status + clear) and **Push Pop-up Message**
+  (Title + Message + Button 1 + Button 2, checkboxes One time / Every
+  open / Non-cancelable). Deploying stores the message server-side
+  (`broadcast:current`, owner-only POST/DELETE, public GET at
+  `/api/broadcast` — new `functions/api/broadcast.js` + worker routes,
+  E2E-tested 14/14 with mock storage). Every page load fetches it:
+  one-time shows once per device (localStorage seen-flag per message
+  id), every-open shows each load, non-cancelable hides the ✕ (buttons
+  still close and record the seen-flag). All texts render via
+  textContent (no HTML injection). Note: until the backend push
+  deploys, Deploy fails gracefully with a status message.
+- **v1.9.0** — Cashier nickname popup after login (owner request):
+  when a signed-out → signed-in transition happens (explicit login,
+  signup, Google return, or stored-session restore) and no nickname is
+  saved yet, a dialog (`#overlayNicknameModal`) asks for the cashier
+  nickname once per page load, with Skip. Saving stores
+  `settings.cashierNickname`, prepends it to the cashier list, and
+  makes it the selected cashier — so it is stamped on new sales and
+  printed on receipts (`Cashier: <nickname>`), and follows the account
+  via settings sync. Editable anytime in Settings → “Cashier nickname”.
 - **v1.8.7** — Adsterra rule compliance (owner-supplied rules audited):
   all banner code sits in `<body>`; no API tokens/credentials in
   frontend (only public ad-unit keys); nothing encourages ad clicks.

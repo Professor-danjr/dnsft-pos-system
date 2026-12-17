@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.8.7"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.10.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -43,6 +43,7 @@ var Store = {
 var BAKED_API_BASE="https://dnsft-pos-system.dansoftware.workers.dev"; /* Cloudflare Worker backend origin (same-origin "" also works on Pages) */
 var PILOT_USER_LIMIT=20;
 var backendOk=false, cloudUser=null, cloudPushTimer=null, cloudSyncing=false;
+var lastLoggedIn=false, nicknamePrompted=false; /* cashier-nickname popup: once per page load, on signed-out->signed-in transition (v1.9.0) */
 function backendCfg(){
   try{ var c=JSON.parse(localStorage.getItem("fm_backendcfg_v1")||"null"); if(c&&typeof c.apiBase==="string") return {apiBase:c.apiBase.replace(/\/+$/,"")}; }catch(e){}
   return {apiBase:String(BAKED_API_BASE||"").replace(/\/+$/,"")};
@@ -154,6 +155,95 @@ function syncAccountUI(extra){
   if(lf) lf.style.display=cloudUser?"none":"block";
   var em=$("accUserEmailEl"); if(em&&cloudUser) em.textContent=cloudUser.email||"";
   try{ if(window.setAdsEnabled) window.setAdsEnabled(!isLoggedIn()); }catch(e){} /* Adsterra rules: no ad scripts on authenticated sessions (v1.8.7) */
+  var nowIn=isLoggedIn();
+  if(nowIn&&!lastLoggedIn&&!nicknamePrompted){ nicknamePrompted=true; setTimeout(maybePromptNickname,350); }
+  lastLoggedIn=nowIn;
+  var dtBtn=$("devTabBtn"); if(dtBtn) dtBtn.hidden=!isDeveloper(); /* Developer tab: owner account (or ?dev=1) only (v1.10.0) */
+  var devView=$("view-dev"); if(devView&&devView.classList.contains("active")&&!isDeveloper()) switchTab("pos");
+}
+function maybePromptNickname(){
+  var nick=String((state.settings&&state.settings.cashierNickname)||"").trim();
+  if(!isLoggedIn()||nick||!state.settings) return;
+  var inp=$("nicknameInput"); if(inp) inp.value="";
+  openOv("overlayNicknameModal");
+  setTimeout(function(){ try{ $("nicknameInput").focus(); }catch(e){} },60);
+}
+function saveCashierNickname(){
+  var nick=String($("nicknameInput").value||"").trim().slice(0,24);
+  if(!nick){ closeOv("overlayNicknameModal"); return; }
+  if(!state.settings) state.settings=defaultSettings();
+  state.settings.cashierNickname=nick;
+  if(!Array.isArray(state.settings.cashiers)||!state.settings.cashiers.length) state.settings.cashiers=["Cashier"];
+  if(state.settings.cashiers.indexOf(nick)<0) state.settings.cashiers.unshift(nick);
+  state.settings.cashier=nick;
+  saveAll(); populateCashiers(); closeOv("overlayNicknameModal");
+  toast("Cashier nickname saved — it will appear on receipts","ok");
+}
+function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
+var broadcastShown=false;
+async function checkBroadcastPopup(){
+  if(broadcastShown) return;
+  try{
+    var r=await apiFetch("/api/broadcast");
+    if(!r||!r.active) return;
+    if(r.mode==="one-time"){ var seen=""; try{ seen=localStorage.getItem("fm_broadcast_seen_"+r.id)||""; }catch(e){} if(seen) return; }
+    broadcastShown=true;
+    showBroadcastPopup(r);
+  }catch(e){}
+}
+function showBroadcastPopup(b){
+  var t=$("broadcastTitleEl"), m=$("broadcastMessageEl"), b1=$("broadcastBtn1El"), b2=$("broadcastBtn2El"), x=$("broadcastXBtn");
+  if(t) t.textContent=b.title||"Notice";
+  if(m) m.textContent=b.message||"";
+  if(b1){ b1.textContent=b.btn1||"OK"; b1.hidden=false; b1.onclick=function(){ finishBroadcast(b); }; }
+  if(b2){ if(b.btn2){ b2.textContent=b.btn2; b2.hidden=false; } else b2.hidden=true; b2.onclick=function(){ finishBroadcast(b); }; }
+  if(x){ x.style.display=b.nonCancelable?"none":""; x.onclick=function(){ finishBroadcast(b); }; }
+  openOv("overlayBroadcastModal");
+}
+function finishBroadcast(b){
+  closeOv("overlayBroadcastModal");
+  if(b&&b.mode==="one-time"){ try{ localStorage.setItem("fm_broadcast_seen_"+b.id,"1"); }catch(e){} }
+}
+async function loadDevControls(){
+  var h=$("devHealthEl"); if(h) h.textContent="Checking backend…";
+  try{ var r=await apiFetch("/api/health"); if(h) h.textContent="Backend OK • users: "+(r&&r.users!==undefined?r.users:"—")+"/"+((r&&r.limit)||"—")+" • registerOpen="+((r&&r.registerOpen)?"yes":"no"); }catch(e){ if(h) h.textContent="Backend check failed: "+((e&&e.message)||e); }
+  loadDevUsersIntoPanel(); refreshBroadcastStatus();
+}
+async function loadDevUsersIntoPanel(){
+  var el=$("devUsersEl"); if(!el) return;
+  try{
+    var r=await apiFetch("/api/admin/users");
+    var rows=((r&&r.users)||[]).map(function(u){
+      var ago=u.lastSeen?fmtAgo(u.lastSeen,u.online):"never";
+      return "<div style='padding:6px 0;border-bottom:1px solid #f0f2f5'><b>"+esc(u.email||"?")+"</b> <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+esc(ago)+"</span></div>";
+    }).join("");
+    el.innerHTML="<b>Registered accounts ("+((r&&r.users)?r.users.length:0)+")</b>"+(rows||"<div class='mut'>No accounts yet.</div>");
+  }catch(e){ el.innerHTML="<span class='mut'>Online users load failed: "+esc((e&&e.message)||String(e))+"</span>"; }
+}
+async function refreshBroadcastStatus(){
+  var el=$("devBroadcastNowEl"); if(!el) return;
+  try{
+    var r=await apiFetch("/api/broadcast");
+    el.textContent=(r&&r.active)?("ACTIVE — “"+(r.title||"(no title)")+"” • mode="+(r.mode||"every-open")+" • non-cancelable="+(r.nonCancelable?"yes":"no")+" • deployed "+(r.updatedAt?new Date(r.updatedAt).toLocaleString():"—")):"No active pop-up.";
+  }catch(e){ el.textContent="Could not fetch broadcast (backend route not deployed yet?)"; }
+}
+async function deployBroadcast(){
+  var st=$("bcStatusEl"); if(!st) return;
+  var mode=$("bcModeOnceCheck").checked?"one-time":"every-open";
+  var payload={title:$("bcTitleInput").value.trim(),message:$("bcMessageInput").value.trim(),btn1:$("bcBtn1Input").value.trim(),btn2:$("bcBtn2Input").value.trim(),mode:mode,nonCancelable:$("bcNonCancelCheck").checked};
+  if(!payload.title&&!payload.message){ st.textContent="Maglagay muna ng Title o Message."; return; }
+  st.textContent="Deploying…";
+  try{
+    var r=await apiFetch("/api/broadcast",{method:"POST",body:JSON.stringify(payload)});
+    st.textContent="✅ Pop-up deployed! id="+(r.id||"")+" • mode="+mode+" • non-cancelable="+(payload.nonCancelable?"yes":"no");
+    broadcastShown=false; refreshBroadcastStatus();
+    toast("Broadcast pop-up deployed","ok");
+  }catch(e){ st.textContent="❌ Deploy failed: "+((e&&e.message)||e); }
+}
+async function clearBroadcast(){
+  var st=$("devControlsStatusEl"); if(st) st.textContent="Clearing…";
+  try{ await apiFetch("/api/broadcast",{method:"DELETE"}); if(st) st.textContent="✅ Pop-up cleared — wala nang lalabas."; refreshBroadcastStatus(); }
+  catch(e){ if(st) st.textContent="❌ Clear failed: "+((e&&e.message)||e); }
 }
 async function applyAuthResult(r){
   if(r&&r.token) setCloudToken(r.token);
@@ -284,7 +374,7 @@ function defaultSettings(){
     phone:"(02) 8123-4567",
     taxRate:0, currency:"₱", // 0 = tax OFF by default (set a rate in Settings to enable)
     footer:"Thank you for shopping with us!\nNo refund without receipt • 7 days",
-    cashiers:["Cashier"], cashier:"Cashier", voidPin:""
+    cashiers:["Cashier"], cashier:"Cashier", cashierNickname:"", voidPin:""
   };
 }
 
@@ -1021,6 +1111,7 @@ function cartLineQty(){ return state.cart.reduce(function(a,c){return a+c.qty;},
 function populateCashiers(){
   var sel=$("cashierSelect"); if(!sel) return;
   var list=(state.settings&&Array.isArray(state.settings.cashiers)&&state.settings.cashiers.length)?state.settings.cashiers:["Cashier"];
+  var nickN=state.settings&&String(state.settings.cashierNickname||"").trim(); if(nickN&&list.indexOf(nickN)<0) list=[nickN].concat(list);
   sel.innerHTML="";
   list.forEach(function(c){ var o=document.createElement("option"); o.value=c; o.textContent=c; sel.appendChild(o); });
   sel.value=state.settings.cashier||list[0];
@@ -1424,6 +1515,16 @@ function bind(){
   applyDevMode();
   var devHideBtn=$("accDevHideBtn"); if(devHideBtn) devHideBtn.onclick=function(){ setDevMode(false); toast("Developer tools hidden","ok"); };
   var devUsersBtn=$("accDevUsersBtn"); if(devUsersBtn) devUsersBtn.onclick=function(){ loadDevUsers(); };
+  var dcBtn=$("devControlsBtn"); if(dcBtn) dcBtn.onclick=function(){ var p=$("devControlsPanel"); p.hidden=!p.hidden; $("devPushPanel").hidden=true; if(!p.hidden) loadDevControls(); };
+  var dpBtn=$("devPushBtn"); if(dpBtn) dpBtn.onclick=function(){ var p=$("devPushPanel"); p.hidden=!p.hidden; $("devControlsPanel").hidden=true; if(!p.hidden) refreshBroadcastStatus(); };
+  var oc=$("bcModeOnceCheck"), oe=$("bcModeEveryCheck");
+  if(oc) oc.onchange=function(){ if(oc.checked&&oe) oe.checked=false; };
+  if(oe) oe.onchange=function(){ if(oe.checked&&oc) oc.checked=false; };
+  var dhb=$("devHealthBtn"); if(dhb) dhb.onclick=loadDevControls;
+  var dub=$("devUsersBtn"); if(dub) dub.onclick=loadDevUsersIntoPanel;
+  var dbr=$("devBroadcastRefreshBtn"); if(dbr) dbr.onclick=refreshBroadcastStatus;
+  var dbcc=$("devBroadcastClearBtn"); if(dbcc) dbcc.onclick=clearBroadcast;
+  var bdep=$("bcDeployBtn"); if(bdep) bdep.onclick=deployBroadcast;
   /* (developer mode is enabled only by the ?dev=1 link — see devModeOn above) */
   $("accLoginBtn").onclick=function(){ cloudLogin($("accEmailInput").value.trim(),$("accPassInput").value); };
   $("accRegisterBtn").onclick=function(){ cloudSignUp($("accEmailInput").value.trim(),$("accPassInput").value); };
@@ -1535,13 +1636,19 @@ function bind(){
   $("shiftCloseBtn").onclick=closeShift;
   $("shiftCountInput").oninput=updateShiftDiff;
   // settings
-  $("settingsBtn").onclick=function(){ var s=state.settings; $("sNameInput").value=s.storeName; $("sAddrInput").value=s.address; $("sPhoneInput").value=s.phone; $("sTaxInput").value=s.taxRate; $("sCurrInput").value=s.currency; $("sFooterInput").value=s.footer; $("sCashiersInput").value=(s.cashiers||["Cashier"]).join(", "); $("sPinInput").value=s.voidPin||""; syncViewButtons(); openOv("overlaySettingsModal"); };
+  $("settingsBtn").onclick=function(){ var s=state.settings; $("sNameInput").value=s.storeName; $("sAddrInput").value=s.address; $("sPhoneInput").value=s.phone; $("sTaxInput").value=s.taxRate; $("sCurrInput").value=s.currency; $("sFooterInput").value=s.footer; $("sCashiersInput").value=(s.cashiers||["Cashier"]).join(", "); $("sNicknameInput").value=s.cashierNickname||""; $("sPinInput").value=s.voidPin||""; syncViewButtons(); openOv("overlaySettingsModal"); };
   $("saveSettingsBtn").onclick=function(){
     var cl=String($("sCashiersInput").value||"").split(",").map(function(x){ return x.trim().slice(0,24); }).filter(function(x){ return x; });
     if(!cl.length) cl=["Cashier"];
+    var nickS=String($("sNicknameInput").value||"").trim().slice(0,24);
+    if(nickS&&cl.indexOf(nickS)<0) cl.unshift(nickS);
     state.settings={storeName:$("sNameInput").value.trim()||"DANSOFT",address:$("sAddrInput").value.trim(),phone:$("sPhoneInput").value.trim(),taxRate:Math.max(0,Number($("sTaxInput").value)||0),currency:$("sCurrInput").value.trim()||"₱",footer:$("sFooterInput").value,
-      cashiers:cl,cashier:(cl.indexOf(state.settings.cashier)>=0?state.settings.cashier:cl[0]),voidPin:String($("sPinInput").value||"").replace(/\D/g,"").slice(0,6)};
+      cashiers:cl,cashier:(nickS||(cl.indexOf(state.settings.cashier)>=0?state.settings.cashier:cl[0])),cashierNickname:nickS,voidPin:String($("sPinInput").value||"").replace(/\D/g,"").slice(0,6)};
     $("storeNameEl").textContent=state.settings.storeName; saveAll(); closeOv("overlaySettingsModal"); renderAll(); populateCashiers(); toast("Settings saved","ok"); };
+  $("nicknameSaveBtn").onclick=saveCashierNickname;
+  $("nicknameSkipBtn").onclick=function(){ closeOv("overlayNicknameModal"); };
+  $("nicknameXBtn").onclick=function(){ closeOv("overlayNicknameModal"); };
+  $("nicknameInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); saveCashierNickname(); } });
   // modal closes
   $$("[data-close]").forEach(function(b){ b.onclick=function(){ closeOv(b.getAttribute("data-close")); }; });
   // global USB-wedge: fast digits + Enter anywhere routes through the scan pipeline
@@ -1612,7 +1719,7 @@ async function init(){
   state.shifts=Store.readLocal(LS.shifts,null)||state.shifts||{current:null,history:[]};
   if(cloudUid()&&(!state.products||!state.products.length)){ state.products=seedProducts(); }
   if(!state.settings){ state.settings=defaultSettings(); }
-  else { var d0=defaultSettings(); ["cashiers","cashier","voidPin"].forEach(function(k){ if(state.settings[k]===undefined) state.settings[k]=d0[k]; });
+  else { var d0=defaultSettings(); ["cashiers","cashier","cashierNickname","voidPin"].forEach(function(k){ if(state.settings[k]===undefined) state.settings[k]=d0[k]; });
     if(!Array.isArray(state.settings.cashiers)||!state.settings.cashiers.length) state.settings.cashiers=["Cashier"];
     if(state.settings.cashiers.indexOf(state.settings.cashier)<0) state.settings.cashier=state.settings.cashiers[0]; }
   // one-time migration: old installs stored in USD ($) → convert to PHP (₱)
@@ -1637,6 +1744,7 @@ async function init(){
   $("storeNameEl").textContent=state.settings.storeName;
   var _ve=$("appVersionEl"); if(_ve) _ve.textContent=APP_VERSION;
   try{ initCloudAuth(); }catch(e){}
+  try{ setTimeout(checkBroadcastPopup,700); }catch(e){} /* developer broadcast pop-up (v1.10.0) */
   renderAll();
   try{ syncScanModeUI(); updateDeviceStatus(); }catch(sui){}
   try{ applyViewMode(state.viewMode); }catch(svi){}

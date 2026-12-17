@@ -37,5 +37,5 @@ export async function onRequestPost(context) {
   try { await kv(env).put("seen:" + user.id, String(Date.now())); } catch (e) {}
 
   const token = await tokenForUser(env.AUTH_SECRET, user);
-  return json({ token, user: { id: user.id, email: user.email } }, 201);
+  return json({ token, user: { id: user.id, email: user.email, admin: isAdminEmail(env, user.email) } }, 201);
 }
