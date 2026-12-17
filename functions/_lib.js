@@ -1,5 +1,7 @@
 // Shared helpers for Cloudflare Pages Functions backend.
-// Pilot limit: only the first USER_LIMIT accounts may register.
+// Pilot limit: only the first USER_LIMIT accounts may register. The
+// developer/owner account (env.ADMIN_EMAIL) is never counted toward the
+// limit and is never blocked by it, so USER_LIMIT regular users always fit.
 export const USER_LIMIT = 20;
 
 export function corsHeaders() {
@@ -23,6 +25,15 @@ export const onRequestOptions = async () =>
 
 export function normalizeEmail(e) {
   return String(e || "").trim().toLowerCase();
+}
+
+export function adminEmail(env) {
+  return env && env.ADMIN_EMAIL ? normalizeEmail(env.ADMIN_EMAIL) : "";
+}
+
+export function isAdminEmail(env, email) {
+  const a = adminEmail(env);
+  return !!a && normalizeEmail(email) === a;
 }
 
 export function randomHex(bytes = 16) {
@@ -129,11 +140,12 @@ export function hasStore(env) {
 export async function countUsers(env) {
   const store = kv(env);
   if (!store) return 0;
+  const adminKey = adminEmail(env) ? "user:" + adminEmail(env) : null; /* developer/owner account is not counted */
   let count = 0;
   let cursor = undefined;
   do {
     const r = await store.list({ prefix: "user:", cursor });
-    count += r.keys.length;
+    count += r.keys.filter((k) => k.name !== adminKey).length;
     cursor = r.list_complete ? null : r.cursor;
   } while (cursor);
   return count;

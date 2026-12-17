@@ -51,6 +51,12 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.6.2** — Pilot cap fix (backend): the developer/owner account
+  (`ADMIN_EMAIL`) no longer counts toward the 20-user limit and is never
+  blocked by it (`countUsers` excludes it; register + Google callback exempt
+  it). So 20 regular users always fit in addition to the developer account;
+  `GET /api/health` reports the regular-user count. Verified end-to-end with
+  a bundled Worker + mock R2 (developer-first and developer-last orders).
 - **v1.6.1** — After logout, the “＋ Add your first product” button now comes back
   everywhere: POS grid empty state (unchanged) and the **Inventory** empty state
   (previously plain text pointing at the toolbar button — now a real button).

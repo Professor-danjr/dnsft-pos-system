@@ -108,3 +108,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.6.1 note
 - After logout the "+ Add your first product" button returns on both POS and Inventory empty states (Inventory previously showed plain text). Logout resets filters and re-renders grid/inventory.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.6.1`.
+
+
+## v1.6.2 note
+- Pilot cap: developer/owner account (ADMIN_EMAIL) is NOT counted toward the 20-user limit and is never blocked by it (functions/_lib.js countUsers + isAdminEmail; register and Google callback exempt it). 20 regular users always fit in addition to the developer account.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`, `functions/_lib.js`, `functions/api/auth/register.js`, `functions/api/auth/google/callback.js`). Commit message: `v1.6.2`.
