@@ -34,6 +34,23 @@ Full grocery point-of-sale generator:
 - **Dashboard**: KPIs, 7-day sales chart, top sellers, low-stock list.
 - **Settings**: store name/address/phone, tax rate, currency, receipt footer.
 
+## Versioning (bump on EVERY release)
+- Current version lives in ONE place: `APP_VERSION` at the top of `src/app.js`.
+  It is shown in the header under the store name (`POS-SYSTEM vX.Y.Z`, `#appVersionEl`
+  in `index.html` — keep that fallback text in sync when bumping) and exposed as
+  `FreshMart.version`. The deploy ZIP is named `dansoft-pos-vX.Y.Z.zip` and the
+  GitHub commit message uses the same version.
+- Bump rules: small fix/tweak → patch (`v1.1.0` → `v1.1.1`); new feature → minor
+  (`v1.1.0` → `v1.2.0`); breaking data change → major (`v2.0.0`).
+  (The backup-file `version:1` in the JSON export is a *format* version — leave it
+  alone unless the backup format itself changes.)
+
+### Changelog
+- **v1.1.0** — Centered empty-catalogue state (icon removed); removed the redundant
+  "Add" button beside Scanner (barcode Enter still adds); tax is OFF by default
+  (0% — enable any rate in Settings / Inventory Tax %).
+- **v1** — First GitHub/Vercel deployment (Dansoft rebrand, empty deploy catalogue).
+
 ## File layout
 - `main.pjs` — `$meta` + `kv` import + store defaults.
 - `src/logo.png` — header logo (512px wide, transparent bg; Dansoft cat

@@ -1,6 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
+var APP_VERSION="v1.1.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -1337,12 +1338,13 @@ async function init(){
   mergeSeedProducts();
   saveAll();
   $("storeNameEl").textContent=state.settings.storeName;
+  var _ve=$("appVersionEl"); if(_ve) _ve.textContent=APP_VERSION;
   renderAll();
   try{ syncScanModeUI(); updateDeviceStatus(); }catch(sui){}
   try{ applyViewMode(state.viewMode); }catch(svi){}
   setInterval(function(){ var d=new Date(); var el=$("clockEl"); if(el) el.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" • "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}); },1000);
   switchTab("pos");
-  window.FreshMart={state:state,addToCart:addToCart,findBySku:findBySku,onScanText:onScanText,openScanChoice:openScanChoice,openScanner:openScanner,openDeviceScanner:openDeviceScanner,seedProducts:seedProducts,setViewMode:setViewMode,readViewMode:readViewMode,applyViewMode:applyViewMode,fitDesktopZoom:fitDesktopZoom};
+  window.FreshMart={version:APP_VERSION,state:state,addToCart:addToCart,findBySku:findBySku,onScanText:onScanText,openScanChoice:openScanChoice,openScanner:openScanner,openDeviceScanner:openDeviceScanner,seedProducts:seedProducts,setViewMode:setViewMode,readViewMode:readViewMode,applyViewMode:applyViewMode,fitDesktopZoom:fitDesktopZoom};
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();
