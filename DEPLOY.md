@@ -271,3 +271,33 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   Button-2 case). The deployed message itself was already
   correct (nonCancelable:true) — no redeploy needed.
   Backend unchanged. Commit message: v1.10.4.
+
+
+## v1.11.0 (feature) — Developer Users tab with per-user POS preview
+- New Users button/panel in Developer view (users list moved
+  out of Controls): email + cashier nickname + store name +
+  online/last-seen. Click a user to preview setup (settings)
+  and data summary (products, sales totals + recent, holds,
+  shifts) via new owner-only GET /api/admin/user-detail.
+- NEW FILE functions/api/admin/user-detail.js — add it in MGit
+  when pushing (untracked-file pitfall). Worker route added in
+  worker.js; /api/admin/users gained nickname/storeName.
+- Credentials never exposed: whitelisted fields only (no
+  password hash/salt; settings strip pin/pass/token/secret keys
+  incl. voidPin; sales summaries exclude customer names and
+  payment references). Backend E2E 16/16. Commit: v1.11.0.
+
+
+## v1.12.0 (feature) — Developer Users preview is the full POS UI
+- Owner correction: preview should look like being logged in as
+  the user (Checkout / Inventory / Barcodes / Dashboard /
+  Reports on their real data), superseding the v1.11.0 summary
+  card. user-detail gained ?full=1 (full products/latest 500
+  sales/holds/shifts; settings still whitelisted, no voidPin;
+  sales still exclude customer names + payment refs).
+- Frontend swaps state to the user's data behind a red preview
+  banner with Exit. READ-ONLY by construction: saveAll() is
+  frozen in preview (no local/kv/cloud writes) and sale/product/
+  settings/void actions are guarded. Exit restores the
+  developer's own backed-up state. Backend E2E 24/24.
+  Commit message: v1.12.0.

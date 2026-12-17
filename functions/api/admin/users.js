@@ -31,12 +31,24 @@ export async function onRequestGet(context) {
         const u = JSON.parse(raw);
         const seenRaw = await store.get("seen:" + u.id);
         const lastSeen = seenRaw ? Number(seenRaw) || null : null;
+        /* nickname + store name live in the user's POS settings (data:<uid>) — whitelisted fields only, never credentials */
+        let nickname = "", storeName = "";
+        try {
+          const rawD = await store.get("data:" + u.id);
+          if (rawD) {
+            const st = (JSON.parse(rawD).data || {}).settings || {};
+            nickname = String(st.cashierNickname || "");
+            storeName = String(st.storeName || "");
+          }
+        } catch (e) {}
         users.push({
           email: u.email,
           provider: u.provider || (u.googleSub ? "google" : "email"),
           createdAt: u.createdAt || null,
           lastSeen,
           online: !!(lastSeen && Date.now() - lastSeen < 90000),
+          nickname,
+          storeName,
         });
       } catch (e) {}
     }

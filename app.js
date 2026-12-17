@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.10.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.12.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -241,18 +241,57 @@ function finishBroadcast(b){
 async function loadDevControls(){
   var h=$("devHealthEl"); if(h) h.textContent="Checking backend…";
   try{ var r=await apiFetch("/api/health"); if(h) h.textContent="Backend OK • users: "+(r&&r.users!==undefined?r.users:"—")+"/"+((r&&r.limit)||"—")+" • registerOpen="+((r&&r.registerOpen)?"yes":"no"); }catch(e){ if(h) h.textContent="Backend check failed: "+((e&&e.message)||e); }
-  loadDevUsersIntoPanel(); refreshBroadcastStatus();
+  refreshBroadcastStatus();
 }
 async function loadDevUsersIntoPanel(){
-  var el=$("devUsersEl"); if(!el) return;
+  var el=$("devUsersListEl"); if(!el) return;
+  el.innerHTML="<div class='mut'>Loading users…</div>";
   try{
     var r=await apiFetch("/api/admin/users");
     var rows=((r&&r.users)||[]).map(function(u){
       var ago=u.lastSeen?fmtAgo(u.lastSeen,u.online):"never";
-      return "<div style='padding:6px 0;border-bottom:1px solid #f0f2f5'><b>"+esc(u.email||"?")+"</b> <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+esc(ago)+"</span></div>";
+      var nick=u.nickname?(" • “"+esc(u.nickname)+"”"):"";
+      var store=u.storeName?(" • "+esc(u.storeName)):"";
+      var dot=u.online?"":"⚪ "; /* fmtAgo already prefixes 🟢 when online */
+      return "<div data-email='"+esc(u.email||"")+"' style='padding:8px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer' title='I-click para ma-preview'><b>"+esc(u.email||"?")+"</b>"+nick+" <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+dot+" "+esc(ago)+store+"</span></div>";
     }).join("");
-    el.innerHTML="<b>Registered accounts ("+((r&&r.users)?r.users.length:0)+")</b>"+(rows||"<div class='mut'>No accounts yet.</div>");
-  }catch(e){ el.innerHTML="<span class='mut'>Online users load failed: "+esc((e&&e.message)||String(e))+"</span>"; }
+    el.innerHTML="<b>Registered accounts ("+((r&&r.users)?r.users.length:0)+")</b> <span class='mut'>— i-click ang user para ma-preview ang POS niya (parang naka-login sa account niya)</span>"+(rows||"<div class='mut'>No accounts yet.</div>");
+  }catch(e){ el.innerHTML="<span class='mut'>Users load failed: "+esc((e&&e.message)||String(e))+"</span>"; }
+}
+var previewMode=null, previewBackup=null;
+async function enterUserPreview(email){
+  try{
+    var r=await apiFetch("/api/admin/user-detail?full=1&email="+encodeURIComponent(email));
+    var d=r.full||{};
+    if(previewMode) exitUserPreview(true);
+    previewBackup={products:state.products,sales:state.sales,settings:state.settings,holds:state.holds,seq:state.seq,shifts:state.shifts,cart:state.cart,discount:state.discount,customer:state.customer};
+    previewMode=email;
+    state.products=Array.isArray(d.products)?d.products:[];
+    state.sales=Array.isArray(d.sales)?d.sales:[];
+    state.settings=Object.assign(defaultSettings(), d.settings||{});
+    state.holds=Array.isArray(d.holds)?d.holds:[];
+    state.shifts=(d.shifts&&typeof d.shifts==="object")?d.shifts:{current:null,history:[]};
+    state.seq=(typeof d.seq==="number")?d.seq:state.seq;
+    state.cart=[]; state.discount={type:"pct",value:0}; state.customer="";
+    var bn=$("previewBannerEl"), be=$("previewEmailEl");
+    if(be) be.textContent=email+(d.salesTruncated?" (latest 500 sales shown)":"");
+    if(bn) bn.hidden=false;
+    if($("storeNameEl")) $("storeNameEl").textContent=state.settings.storeName||"";
+    renderAll(); populateCashiers();
+    switchTab("pos");
+    toast("Previewing "+email+" (read-only)","ok");
+  }catch(e){ toast("Preview load failed: "+((e&&e.message)||e),"err"); }
+}
+function exitUserPreview(silent){
+  if(!previewBackup) return;
+  state.products=previewBackup.products; state.sales=previewBackup.sales; state.settings=previewBackup.settings;
+  state.holds=previewBackup.holds; state.seq=previewBackup.seq; state.shifts=previewBackup.shifts;
+  state.cart=previewBackup.cart||[]; state.discount=previewBackup.discount||{type:"pct",value:0}; state.customer=previewBackup.customer||"";
+  previewBackup=null; previewMode=null;
+  var bn=$("previewBannerEl"); if(bn) bn.hidden=true;
+  if($("storeNameEl")&&state.settings) $("storeNameEl").textContent=state.settings.storeName||"";
+  saveAll(); renderAll(); populateCashiers();
+  if(!silent){ switchTab("dev"); loadDevUsersIntoPanel(); }
 }
 async function refreshBroadcastStatus(){
   var el=$("devBroadcastNowEl"); if(!el) return;
@@ -425,7 +464,7 @@ var state={ products:[], sales:[], settings:null, holds:[], seq:1001,
   catFilter:"All", prodSearch:"", invSearch:"", invCat:"All", invStock:"All",
   editingId:null, labelQty:{}, receiptFilter:"", quickScan:true, scanLog:[], scanMode:"camera", cameraFacing:"user", viewMode:"desktop",
   shifts:{current:null,history:[]} };
-function saveAll(){ persistProductsLocal(); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); scheduleCloudPush(); }
+function saveAll(){ if(previewMode) return; /* developer UI preview: preview data is never persisted (local, kv, or cloud) */ persistProductsLocal(); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); scheduleCloudPush(); }
 
 /* ---------- view mode (mobile / desktop / auto) ---------- */
 function readViewMode(){
@@ -651,6 +690,7 @@ function holdCart(){
   state.cart=[]; state.discount={type:"pct",value:0}; $("discTypeSelect").value="pct"; $("discValInput").value="0"; $("discValInput").disabled=false; saveAll(); renderCart(); toast("Order held");
 }
 function completeSale(){
+  if(previewMode){ toast("Preview mode (read-only) — makikita lang ang POS ng user dito, hindi puwedeng magbenta","err"); return; }
   if(!state.cart.length){ toast("Cart is empty","err"); return; }
   if(state.cart.some(function(c){ return !findBySku(c.sku); })){ state.cart=state.cart.filter(function(c){ return !!findBySku(c.sku); }); renderCart(); toast("Some cart items are not in the current catalogue — removed. Please log in to see your products.","err"); return; }
   var t=calcTotals();
@@ -711,6 +751,7 @@ function printCurrentReceipt(){
   setTimeout(function(){ window.print(); },180);
 }
 function doVoid(s){
+  if(previewMode){ toast("Preview mode (read-only)","err"); return; }
   s.voided=true; s.items.forEach(function(it){ var p=findBySku(it.sku); if(p) p.stock+=it.qty; });
   saveAll(); renderReceipts(); renderProdGrid(); renderInv(); renderDash(); renderReports(); toast("Sale voided + restocked");
 }
@@ -857,6 +898,7 @@ function renderInv(){
   if(!list.length){ var tr2=document.createElement("tr"); var td2=document.createElement("td"); td2.colSpan=7; td2.className="mut"; if(state.products.length){ td2.textContent="No products match filters."; } else { td2.innerHTML='<div style="text-align:center;padding:28px 12px"><b>No products yet</b><div class="small" style="margin:6px 0 12px">Add your own products to start selling.<br>Tip: you can also import them via Inventory → Import CSV.</div><button class="btn" id="invEmptyAddBtn" type="button">＋ Add your first product</button></div>'; } tr2.appendChild(td2); tb.appendChild(tr2); var ib=$("invEmptyAddBtn"); if(ib) ib.onclick=function(){ openProductModal(null); }; }
 }
 function openProductModal(id){
+  if(previewMode){ toast("Preview mode (read-only)","err"); return; }
   if(!requireLoginForProducts()) return;
   state.editingId=id||null;
   var p=id?state.products.find(function(x){return x.id===id;}):null;
@@ -874,6 +916,7 @@ function openProductModal(id){
 }
 function genSku(){ var max=0; state.products.forEach(function(p){ var n=Number(String(p.sku).slice(-6))||0; if(n>max)max=n; }); return "600100"+String(100000+max+1).slice(-6); }
 function saveProduct(){
+  if(previewMode){ toast("Preview mode (read-only)","err"); return; }
   if(!requireLoginForProducts()){ closeOv("overlayProductModal"); return; }
   var name=$("pNameInput").value.trim(); if(!name){toast("Name required","err");return;}
   var sku=$("pSkuInput").value.replace(/\D/g,"").slice(0,13)||genSku();
@@ -1556,15 +1599,18 @@ function bind(){
   applyDevMode();
   var devHideBtn=$("accDevHideBtn"); if(devHideBtn) devHideBtn.onclick=function(){ setDevMode(false); toast("Developer tools hidden","ok"); };
   var devUsersBtn=$("accDevUsersBtn"); if(devUsersBtn) devUsersBtn.onclick=function(){ loadDevUsers(); };
-  var dcBtn=$("devControlsBtn"); if(dcBtn) dcBtn.onclick=function(){ var p=$("devControlsPanel"); p.hidden=!p.hidden; $("devPushPanel").hidden=true; if(!p.hidden) loadDevControls(); };
-  var dpBtn=$("devPushBtn"); if(dpBtn) dpBtn.onclick=function(){ var p=$("devPushPanel"); p.hidden=!p.hidden; $("devControlsPanel").hidden=true; if(!p.hidden) refreshBroadcastStatus(); };
+  var dcBtn=$("devControlsBtn"); if(dcBtn) dcBtn.onclick=function(){ var p=$("devControlsPanel"); p.hidden=!p.hidden; $("devPushPanel").hidden=true; $("devUsersPanel").hidden=true; if(!p.hidden) loadDevControls(); };
+  var dpBtn=$("devPushBtn"); if(dpBtn) dpBtn.onclick=function(){ var p=$("devPushPanel"); p.hidden=!p.hidden; $("devControlsPanel").hidden=true; $("devUsersPanel").hidden=true; if(!p.hidden) refreshBroadcastStatus(); };
+  var duTabBtn=$("devUsersTabBtn"); if(duTabBtn) duTabBtn.onclick=function(){ var p=$("devUsersPanel"); p.hidden=!p.hidden; $("devControlsPanel").hidden=true; $("devPushPanel").hidden=true; if(!p.hidden) loadDevUsersIntoPanel(); };
   var oc=$("bcModeOnceCheck"), oe=$("bcModeEveryCheck"), nc=$("bcNonCancelCheck");
   if(oc) oc.onchange=function(){ syncBcModeGroup(oc); };
   if(oe) oe.onchange=function(){ syncBcModeGroup(oe); };
   if(nc) nc.onchange=function(){ syncBcModeGroup(nc); };
   syncBcModeGroup(null); /* exactly one mode selected at all times (v1.10.2) */
   var dhb=$("devHealthBtn"); if(dhb) dhb.onclick=loadDevControls;
-  var dub=$("devUsersBtn"); if(dub) dub.onclick=loadDevUsersIntoPanel;
+  var durb=$("devUsersRefreshBtn"); if(durb) durb.onclick=loadDevUsersIntoPanel;
+  var dul=$("devUsersListEl"); if(dul) dul.addEventListener("click",function(e){ var t=(e.target&&e.target.closest)?e.target.closest("[data-email]"):null; if(t) enterUserPreview(t.getAttribute("data-email")); });
+  var pxb=$("previewExitBtn"); if(pxb) pxb.onclick=function(){ exitUserPreview(false); };
   var dbr=$("devBroadcastRefreshBtn"); if(dbr) dbr.onclick=refreshBroadcastStatus;
   var dbcc=$("devBroadcastClearBtn"); if(dbcc) dbcc.onclick=clearBroadcast;
   var bdep=$("bcDeployBtn"); if(bdep) bdep.onclick=deployBroadcast;
@@ -1681,6 +1727,7 @@ function bind(){
   // settings
   $("settingsBtn").onclick=function(){ var s=state.settings; $("sNameInput").value=s.storeName; $("sAddrInput").value=s.address; $("sPhoneInput").value=s.phone; $("sTaxInput").value=s.taxRate; $("sCurrInput").value=s.currency; $("sFooterInput").value=s.footer; $("sCashiersInput").value=(s.cashiers||["Cashier"]).join(", "); $("sNicknameInput").value=s.cashierNickname||""; $("sPinInput").value=s.voidPin||""; syncViewButtons(); openOv("overlaySettingsModal"); };
   $("saveSettingsBtn").onclick=function(){
+    if(previewMode){ toast("Preview mode (read-only) — hindi puwedeng mag-save ng settings","err"); return; }
     var cl=String($("sCashiersInput").value||"").split(",").map(function(x){ return x.trim().slice(0,24); }).filter(function(x){ return x; });
     if(!cl.length) cl=["Cashier"];
     var nickS=String($("sNicknameInput").value||"").trim().slice(0,24);

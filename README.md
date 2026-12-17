@@ -51,6 +51,44 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.12.0** — Developer Users preview is now the **full POS UI**
+  (owner correction: “gusto ko ma preview as ui pa rin ng pos
+  natin parang naka log in lang ako sa account ni user makikita ko
+  ang checkout tab, inventory, barcode, dashboard, reports” —
+  supersedes the v1.11.0 summary card). Clicking a user fetches
+  `GET /api/admin/user-detail?full=1&email=…` (full products,
+  latest 500 sales with items, holds, shifts, seq; settings still
+  whitelisted — no `voidPin`; sales still exclude customer names
+  and payment references; photos as http(s) or ≤200KB data URLs),
+  swaps state to that user's data, and renders the real app:
+  header shows their store name and Checkout / Inventory /
+  Barcodes / Dashboard / Reports all work on their data. A red
+  👁 banner with Exit preview stays on screen. **Read-only by
+  construction**: `saveAll()` returns immediately in preview
+  (no local/kv/cloud writes ever), and completeSale / product
+  modal / save product / void / save settings are guarded with a
+  toast. Exit restores the developer's own backed-up state
+  (products/sales/settings/holds/seq/shifts/cart) and saves that.
+  Backend E2E 24/24 incl. `?full=1` leak checks.
+- **v1.11.0** — Developer → **👥 Users** tab (owner request):
+  registered accounts list now shows email + cashier nickname +
+  store name + online/last-seen (moved out of Controls into its
+  own panel; `/api/admin/users` gained whitelisted `nickname` /
+  `storeName` from each account's settings). Clicking a user
+  previews their POS setup and data via new owner-only
+  `GET /api/admin/user-detail` (`functions/api/admin/user-detail.js`
+  + worker route): settings (store info, tax, currency, cashiers,
+  nickname, footer), products (name/SKU/price/stock, photo flag;
+  http(s) photo URLs only), sales summary (count, collected total
+  excluding voided, 25 recent with totals), held sales count, and
+  shift current/history. **Credentials are never exposed**: the
+  user record is whitelisted (no password hash/salt), settings are
+  whitelisted with pin/pass/token/secret-like keys stripped
+  (`voidPin` never leaves the server), and sales summaries exclude
+  customer names and payment references. All preview text is
+  escaped (`esc()`) before rendering. Backend E2E (mock storage,
+  real JWTs) 16/16 incl. leak checks — NOTE: `user-detail.js` is a
+  NEW repo file (add it in MGit when pushing).
 - **v1.10.4** — Non-cancelable pop-up buttons actually hidden now
   (owner screenshot on live v1.10.3: “Non Cancelable ito, pero
   nagkaron pa rin ng button”). Root cause: v1.10.3 set the
