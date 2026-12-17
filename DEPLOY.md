@@ -98,3 +98,13 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - v1.5.1: Google sign-in button uses the official button image `signin-google.png` (root asset, user-provided, trimmed/resized 874x168). Same accGoogleBtn handler and OAuth flow; only the presentation changed.
 
 - v1.5.2: removed the account status line from the login dialog; Backend configuration (admin) now appears ONLY when the current page URL is the developer link (?dev=1) — dev mode is never stored on the device (legacy fm_dev_v1 flag is cleared on load), and the 5-tap version gesture was removed.
+
+
+## v1.6.0 note
+- Products are per-account only: signed-out shows no products; the catalogue is stored per user (cloud envelope `data:<uid>` + per-account cache on device). The old shared `fm_products_v1` catalogue is claimed once by the first account that logs in on a device.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.6.0`.
+
+
+## v1.6.1 note
+- After logout the "+ Add your first product" button returns on both POS and Inventory empty states (Inventory previously showed plain text). Logout resets filters and re-renders grid/inventory.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.6.1`.

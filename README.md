@@ -51,6 +51,19 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.6.1** — After logout, the “＋ Add your first product” button now comes back
+  everywhere: POS grid empty state (unchanged) and the **Inventory** empty state
+  (previously plain text pointing at the toolbar button — now a real button).
+  Logout also resets catalogue/inventory filters and force re-renders the grid
+  and inventory so the empty states always return.
+- **v1.6.0** — Products are per-account only: added products are saved inside the
+  signed-in user's own account (cloud sync + a per-account cache on the device),
+  and while signed out the POS shows **no products at all** (empty grid/inventory;
+  selling needs a login first). Logging out hides the catalogue immediately;
+  switching accounts never shows the previous account's products. The old shared
+  on-device catalogue is claimed once by the first account that logs in on that
+  device (legacy key removed afterwards). Backup restore also requires login and
+  writes products into the current account only. Sales/settings storage unchanged.
 - **v1.5.2** — Cleaner login dialog + stricter developer visibility: removed the
   account status line (“Backend ready — …”) from the login popup, and the Backend
   configuration section now shows **only** when the current page URL is the

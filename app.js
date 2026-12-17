@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.5.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.6.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -20,13 +20,13 @@ var Store = {
   writeLocal:function(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
   kvFolder:function(){ try{ var r=(typeof root!=="undefined"&&root.kv)?root.kv:(window.root&&window.root.kv); return r?r.store:null; }catch(e){ return null; } },
   async pullKv(){ var f=this.kvFolder(); if(!f) return; try{
-    var prods=await f.get("products"); if(Array.isArray(prods)&&prods.length&&!this.readLocal(LS.products,null)) this.writeLocal(LS.products,prods);
+    var _ku=cloudUid(); var prods=await f.get("products"); if(_ku&&Array.isArray(prods)&&prods.length&&!this.readLocal(acctProductsKey(_ku),null)) this.writeLocal(acctProductsKey(_ku),prods);
     var sales=await f.get("sales"); if(Array.isArray(sales)&&!this.readLocal(LS.sales,null)) this.writeLocal(LS.sales,sales);
     var settings=await f.get("settings"); if(settings&&!this.readLocal(LS.settings,null)) this.writeLocal(LS.settings,settings);
     var shifts=await f.get("shifts"); if(shifts&&!this.readLocal(LS.shifts,null)) this.writeLocal(LS.shifts,shifts);
   }catch(e){} },
   async pushKv(){ var f=this.kvFolder(); if(!f) return; try{
-    await f.set("products", Store.readLocal(LS.products,[]));
+    var _ku2=cloudUid(); if(_ku2) await f.set("products", Store.readLocal(acctProductsKey(_ku2),[]));
     await f.set("sales", Store.readLocal(LS.sales,[]));
     await f.set("settings", Store.readLocal(LS.settings,null));
     await f.set("holds", Store.readLocal(LS.holds,[]));
@@ -52,6 +52,39 @@ function backendReady(){ return backendOk; }
 function cloudToken(){ try{ return localStorage.getItem("fm_cloudtoken_v1")||""; }catch(e){ return ""; } }
 function setCloudToken(t){ try{ if(t) localStorage.setItem("fm_cloudtoken_v1",t); else localStorage.removeItem("fm_cloudtoken_v1"); }catch(e){} }
 function isLoggedIn(){ return !!cloudUser||!!cloudToken(); }
+/* Per-account products: the catalogue lives ONLY under the signed-in account
+   (cloud envelope data:<uid> + this device's per-account cache). Signed out =
+   no products at all. The old shared key (fm_products_v1) is a legacy
+   catalogue: the first account that logs in on this device claims it into
+   its own cache, so another account never inherits it. */
+function cloudUid(){
+  if(!cloudToken()&&!cloudUser) return "";
+  try{
+    if(cloudUser&&cloudUser.id!=null&&cloudUser.id!=="") return String(cloudUser.id);
+    var s=localStorage.getItem("fm_clouduser_v1"); if(s){ var o=JSON.parse(s); if(o&&o.id!=null&&o.id!=="") return String(o.id); }
+  }catch(e){}
+  return "";
+}
+function acctProductsKey(uid){ return "fm_products_acct_"+uid; }
+function loadAccountProducts(uid){
+  if(!uid) return null;
+  try{
+    var raw=localStorage.getItem(acctProductsKey(uid));
+    if(raw!=null){ var a=JSON.parse(raw); if(Array.isArray(a)) return a; }
+    var legacy=localStorage.getItem(LS.products);
+    if(legacy!=null){ var b=JSON.parse(legacy); if(Array.isArray(b)&&b.length){ localStorage.setItem(acctProductsKey(uid),legacy); localStorage.removeItem(LS.products); return b; } }
+  }catch(e){}
+  return null;
+}
+function persistProductsLocal(){
+  var uid=cloudUid(); if(!uid) return; /* signed out: never write products to a shared key */
+  Store.writeLocal(acctProductsKey(uid),state.products);
+}
+function loadProductsForCurrentAccount(){
+  var uid=cloudUid();
+  if(!uid){ state.products=[]; return; }
+  state.products=loadAccountProducts(uid)||[];
+}
 function requireLoginForProducts(){
   if(isLoggedIn()) return true;
   toast("Please log in first to manage products.","err");
@@ -124,6 +157,7 @@ function syncAccountUI(extra){
 async function applyAuthResult(r){
   if(r&&r.token) setCloudToken(r.token);
   if(r&&r.user){ cloudUser=r.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(r.user)); }catch(e){} }
+  loadProductsForCurrentAccount(); /* this account's catalogue only (cache or claimed legacy) — before cloud pull/push */
   syncAccountUI();
   startHeartbeat();
   if(cloudUser) await pullCloud(false);
@@ -150,7 +184,9 @@ async function cloudLogout(){
   if(hbTimer){ clearInterval(hbTimer); hbTimer=null; }
   setCloudToken(""); cloudUser=null;
   try{ localStorage.removeItem("fm_clouduser_v1"); }catch(e){}
-  syncAccountUI(); toast("Logged out — local data stays on this device","ok");
+  state.products=[]; state.cart=[]; state.prodSearch=""; state.invSearch=""; state.catFilter="All"; state.invCat="All"; state.invStock="All"; /* signed out = no products (per-account cache stays for that account's next login) */
+  syncAccountUI(); try{ renderAll(); }catch(e){} try{ renderProdGrid(); renderInv(); }catch(e){} /* empty states (incl. "+ Add your first product") must come back after logout */
+  toast("Logged out — products hidden until you log in (saved under your account)","ok");
 }
 async function initCloudAuth(){
   try{
@@ -163,8 +199,8 @@ async function initCloudAuth(){
   syncAccountUI();
   if(!backendOk) return;
   if(cloudToken()){
-    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; syncAccountUI(); startHeartbeat(); await pullCloud(false); }
-    catch(e){ setCloudToken(""); cloudUser=null; syncAccountUI(); }
+    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(me.user)); }catch(e){} loadProductsForCurrentAccount(); syncAccountUI(); startHeartbeat(); await pullCloud(false); }
+    catch(e){ setCloudToken(""); cloudUser=null; try{ localStorage.removeItem("fm_clouduser_v1"); }catch(_e){} state.products=[]; state.cart=[]; syncAccountUI(); try{ renderAll(); }catch(_e2){} }
   }
 }
 function dataUrlToBlob(du){
@@ -228,6 +264,7 @@ function seedProducts(){
 /* bump when seedProducts() gains items: existing installs auto-receive missing SKUs */
 var SEED_VERSION=4;
 function mergeSeedProducts(){
+  if(!cloudUid()) return; /* signed out: no products, no seeding */
   try{
     var v=null; try{v=JSON.parse(localStorage.getItem(LS.seedver));}catch(e){}
     if(v>=SEED_VERSION) return;
@@ -256,7 +293,7 @@ var state={ products:[], sales:[], settings:null, holds:[], seq:1001,
   catFilter:"All", prodSearch:"", invSearch:"", invCat:"All", invStock:"All",
   editingId:null, labelQty:{}, receiptFilter:"", quickScan:true, scanLog:[], scanMode:"camera", cameraFacing:"user", viewMode:"desktop",
   shifts:{current:null,history:[]} };
-function saveAll(){ Store.writeLocal(LS.products,state.products); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); scheduleCloudPush(); }
+function saveAll(){ persistProductsLocal(); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); scheduleCloudPush(); }
 
 /* ---------- view mode (mobile / desktop / auto) ---------- */
 function readViewMode(){
@@ -473,6 +510,7 @@ function holdCart(){
 }
 function completeSale(){
   if(!state.cart.length){ toast("Cart is empty","err"); return; }
+  if(state.cart.some(function(c){ return !findBySku(c.sku); })){ state.cart=state.cart.filter(function(c){ return !!findBySku(c.sku); }); renderCart(); toast("Some cart items are not in the current catalogue — removed. Please log in to see your products.","err"); return; }
   var t=calcTotals();
   var tendered=state.payMethod==="Cash"?(Number($("tenderedInput").value)||0):t.total;
   if(state.payMethod==="Cash"&&tendered<t.total-0.001){ toast("Tendered amount is short","err"); beep(false); return; }
@@ -674,7 +712,7 @@ function renderInv(){
     });
     tb.appendChild(tr);
   });
-  if(!list.length){ var tr2=document.createElement("tr"); var td2=document.createElement("td"); td2.colSpan=7; td2.className="mut"; td2.textContent=state.products.length?"No products match filters.":"No products yet — tap “＋ Add product” above to add your first item."; tr2.appendChild(td2); tb.appendChild(tr2); }
+  if(!list.length){ var tr2=document.createElement("tr"); var td2=document.createElement("td"); td2.colSpan=7; td2.className="mut"; if(state.products.length){ td2.textContent="No products match filters."; } else { td2.innerHTML='<div style="text-align:center;padding:28px 12px"><b>No products yet</b><div class="small" style="margin:6px 0 12px">Add your own products to start selling.<br>Tip: you can also import them via Inventory → Import CSV.</div><button class="btn" id="invEmptyAddBtn" type="button">＋ Add your first product</button></div>'; } tr2.appendChild(td2); tb.appendChild(tr2); var ib=$("invEmptyAddBtn"); if(ib) ib.onclick=function(){ openProductModal(null); }; }
 }
 function openProductModal(id){
   if(!requireLoginForProducts()) return;
@@ -994,9 +1032,10 @@ function importBackup(file){
     try{ obj=JSON.parse(String(rd.result)); }catch(e){ toast("Not a valid backup file","err"); return; }
     var d=obj&&obj.data;
     if(!d||!Array.isArray(d.products)||!Array.isArray(d.sales)||!d.settings){ toast("Not a valid backup file","err"); return; }
+    if(!cloudUid()){ toast("Please log in first to restore a backup — products are saved per account.","err"); return; }
     if(!confirm("Restore backup from "+(obj.exportedAt?new Date(obj.exportedAt).toLocaleString():"unknown date")+"? This replaces ALL current data.")) return;
     try{
-      Store.writeLocal(LS.products,d.products); Store.writeLocal(LS.sales,d.sales);
+      Store.writeLocal(acctProductsKey(cloudUid()),d.products); Store.writeLocal(LS.sales,d.sales);
       Store.writeLocal(LS.settings,d.settings); Store.writeLocal(LS.holds,Array.isArray(d.holds)?d.holds:[]);
       Store.writeLocal(LS.seq,Number(d.seq)||1001); Store.writeLocal(LS.shifts,d.shifts||{current:null,history:[]});
       try{ localStorage.setItem("fm_quickscan_v2",JSON.stringify(d.quickScan!==false)); }catch(e){}
@@ -1507,7 +1546,7 @@ function updateBarcodePreviewSoft(){ var v=$("bcValueInput").value.trim()||"0"; 
 
 async function init(){
   bind();
-  state.products=Store.readLocal(LS.products,null);
+  var _uid1=cloudUid(); var _p1=_uid1?loadAccountProducts(_uid1):null; state.products=_p1||[]; /* signed out = no products */
   state.sales=Store.readLocal(LS.sales,[]);
   state.settings=Store.readLocal(LS.settings,null);
   state.holds=Store.readLocal(LS.holds,[]);
@@ -1519,10 +1558,10 @@ async function init(){
   state.viewMode=readViewMode();
   await Store.pullKv();
   // re-read after kv pull (kv only fills missing)
-  state.products=Store.readLocal(LS.products,null)||state.products;
+  var _uid2=cloudUid(); var _p2=_uid2?loadAccountProducts(_uid2):null; state.products=_p2||[];
   state.sales=Store.readLocal(LS.sales,[])||state.sales;
   state.shifts=Store.readLocal(LS.shifts,null)||state.shifts||{current:null,history:[]};
-  if(!state.products||!state.products.length){ state.products=seedProducts(); }
+  if(cloudUid()&&(!state.products||!state.products.length)){ state.products=seedProducts(); }
   if(!state.settings){ state.settings=defaultSettings(); }
   else { var d0=defaultSettings(); ["cashiers","cashier","voidPin"].forEach(function(k){ if(state.settings[k]===undefined) state.settings[k]=d0[k]; });
     if(!Array.isArray(state.settings.cashiers)||!state.settings.cashiers.length) state.settings.cashiers=["Cashier"];
