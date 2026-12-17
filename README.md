@@ -51,6 +51,24 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.8.4** — Bottom banners side by side on wide screens: at ≥1240px
+  viewport width the bottom stack becomes a row (468×60 + 728×90 sharing
+  the bottom edge, 8px gap). Below 1240px (incl. all phones) they stay
+  stacked as in v1.8.3 — 468+728=1196px cannot fit a phone at readable
+  size, so side-by-side there would shrink both to illegibility.
+- **v1.8.3** — Owner's new 728×90 leaderboard unit added as the
+  **bottommost** banner: the fixed bottom stack now holds the 468×60 on
+  top and the 728×90 below it (both sandboxed srcdoc iframes, same proven
+  pattern). Phone scaling: 728 frame scales .85 ≤760px and .5 ≤480px
+  (negative margins cancel the layout gap so the stack stays compact).
+- **v1.8.2** — Social Bar removed for good: sandboxed tests on the owner's
+  phone (v1.8.0 12s window, v1.8.1 60s window) never produced a bar — the
+  loader refuses to serve inside an iframe (top-level-page format only).
+  Replaced in the bottom strip with the owner's new **468×60 banner**
+  unit (bauval.org/22, iframe format), run sandboxed like the proven top
+  banner (v1.7.9): fixed bottom strip, scaled .76 on ≤480px screens so the
+  full creative fits phones. Both banners are per-click formats. The POS
+  was never harmed by the sandboxed Social Bar attempts.
 - **v1.8.1** — Social Bar fix attempt: owner's phone (v1.8.0) showed the POS
   working but **no social bar**. Likely cause: the 12s auto-hide fired
   before the (often deliberately delayed) widget injected. Strip now stays

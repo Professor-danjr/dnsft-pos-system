@@ -176,3 +176,20 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - Owner test of v1.8.0: POS works, NO social bar at bottom. Diagnosis: (1) my 12s auto-hide likely killed the strip before the deliberately-delayed widget injected, or (2) the Social Bar loader refuses to run inside an iframe (it is a top-level-page format; the banner iframe format has no such restriction and works). v1.8.1 fix: strip never hides (transparent + pointer-events none while empty = harmless), detection polls 60s then enables frame touches, height 100px, sandbox adds allow-popups-to-escape-sandbox.
 - User test: push v1.8.1, open the POS on the phone and WAIT ~60 seconds (scroll/tap around normally). Bar appears = success (CPM earnings). Still nothing after a minute = iframe refusal confirmed; then choose: keep banner-only (recommended, safe) OR one raw Social Bar test in the parent page with immediate rollback (risk: blank page until rollback push). Never click own ads.
 - Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.1`.
+
+
+## v1.8.2 note
+- Social Bar CONFIRMED unusable: v1.8.0 (12s window) and v1.8.1 (60s window) sandboxed tests on the owner phone both showed the POS working with NO bar at the bottom. The loader refuses to serve inside an iframe (top-level format only). Owner chose to replace it with his new 468x60 banner unit (bauval.org/22 key 31d021b4...0285b).
+- v1.8.2: bottom Social Bar iframe REMOVED (no bauval.org/14 anywhere in the deploy files now). Same bottom strip now holds the 468x60 banner running sandboxed like the proven top banner (v1.7.9): fixed bottom 60px, .76 scale on <=480px screens so the creative fits phones. Preview-verified: nested creative (img) loads inside BOTH banner frames; Social Bar gone; POS intact.
+- Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.2`. Both banners earn per CLICK - never click your own ads.
+
+
+## v1.8.3 note
+- Owner added his 728x90 leaderboard unit (bauval.org/22 key 9d803352...85b4) as the BOTTOMMOST banner. The fixed bottom strip is now a stack: 468x60 on top, 728x90 below it (both sandboxed srcdoc iframes, one container #adsterraBottomCtn.adsterra-bottom-stack). Phone scaling: 728 frame .85 at <=760px, .5 at <=480px; 468 frame .76 at <=480px; negative margins keep the stack compact with no visual gap (verified in preview: rects contiguous, 728 bottom = viewport bottom).
+- Preview-verified: all three banner frames (top 320x50, bottom 468x60, bottom 728x90) inject creatives with images; no bauval script tags in the parent document; POS intact. If the two-row bottom stack feels too tall on the phone, say so - easy to drop the 468 row and keep only the 728 (or vice versa).
+- Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.3`. All banners per-click - never click your own ads.
+
+
+## v1.8.4 note
+- Owner asked: can the two bottom banners sit side by side? 468+728 = 1196px wide, so side-by-side only works on wide screens. v1.8.4: at >=1240px viewport the bottom stack becomes a row (468x60 left, 728x90 right, bottoms aligned, 8px gap); below 1240px it stays the v1.8.3 column stack with phone scaling. Preview-verified at 1280x800: f468 x38-506, f728 x514-1242, both bottoms = viewport bottom, both creatives load, POS intact.
+- Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.4`.
