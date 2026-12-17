@@ -294,6 +294,5 @@ body[data-view="mobile"] #cartBarEl{z-index:90}
 #adsterraBottom2Frame{width:728px;height:90px}
 @media (max-width:760px){#adsterraBottom2Frame{transform:scale(.85);transform-origin:bottom center;margin-top:-13px}}
 @media (max-width:480px){#adsterraBottomFrame{transform:scale(.76);transform-origin:bottom center;margin-top:-14px}#adsterraBottom2Frame{transform:scale(.5);transform-origin:bottom center;margin-top:-45px}}
-@media print{#adsterraTopCtn,.adsterra-bottom-stack,.adsterra-social-v185{display:none!important}}
-.adsterra-social-v185{position:fixed;left:0;right:0;bottom:0;height:150px;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:46}
-.adsterra-social-v185 iframe{pointer-events:none;width:100%;height:150px;border:0;background:transparent}
+@media print{#adsterraTopCtn,.adsterra-bottom-stack{display:none!important}}
+body.ads-paused #adsterraTopCtn,body.ads-paused .adsterra-bottom-stack{display:none!important}

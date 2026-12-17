@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.8.5"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.8.7"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -153,6 +153,7 @@ function syncAccountUI(extra){
   if(lg) lg.style.display=cloudUser?"block":"none";
   if(lf) lf.style.display=cloudUser?"none":"block";
   var em=$("accUserEmailEl"); if(em&&cloudUser) em.textContent=cloudUser.email||"";
+  try{ if(window.setAdsEnabled) window.setAdsEnabled(!isLoggedIn()); }catch(e){} /* Adsterra rules: no ad scripts on authenticated sessions (v1.8.7) */
 }
 async function applyAuthResult(r){
   if(r&&r.token) setCloudToken(r.token);

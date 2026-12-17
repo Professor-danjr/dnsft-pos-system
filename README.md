@@ -51,6 +51,29 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.8.7** — Adsterra rule compliance (owner-supplied rules audited):
+  all banner code sits in `<body>`; no API tokens/credentials in
+  frontend (only public ad-unit keys); nothing encourages ad clicks.
+  Fixes: (a) **authenticated sessions now load NO ad scripts** — a
+  central controller (`window.setAdsEnabled`, initial state from
+  `fm_cloudtoken_v1`, synced from `syncAccountUI`) only sets frame
+  srcdocs when signed out, and unloads them on login; (b) **ads hide
+  while any modal is open** (MutationObserver toggles `body.ads-paused`
+  when a `.overlay.open` exists — covers payment/settings/scanner).
+  Residuals: single-page app still uses one shared layout (ads on all
+  signed-out views; cannot split pages), and banner code lives inside
+  sandboxed srcdoc iframes rather than pasted raw in body (raw broke
+  the site in v1.7.x — the iframe units' code itself is byte-exact).
+  Trade-off: signed-in stores see no ads, so impressions only come
+  from signed-out sessions.
+- **v1.8.6** — Rollback of the v1.8.5 Social Bar retry: owner's phone
+  screenshot (v1.8.5) shows POS + top/bottom banners working but **still
+  no social bar** — third sandboxed attempt (v1.8.0, v1.8.1, v1.8.5 with
+  broader sandbox/taller frame/90s detection) with no widget. Definitive:
+  the Social Bar loader refuses to serve inside an iframe. Social block
+  removed; layout is exactly v1.8.4 (top 320×50 + bottom 468/728 stack).
+  Social Bar topic closed — raw-page placement remains the only untried
+  path, with blank-page risk, only on explicit owner go-ahead.
 - **v1.8.5** — Social Bar iframe RETRY at owner's request ("i try natin
   ulit ... ng maingat na pwede tayo bumalik mamaya sa last newer
   version"): previous sandboxed attempts (v1.8.0/v1.8.1) showed the POS
