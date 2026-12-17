@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.7.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.7.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -302,6 +302,16 @@ function readViewMode(){
     var m=String(location.search||"").match(/[?&]view=(mobile|desktop)\b/);
     if(m){ try{localStorage.setItem("fm_viewmode_v1",m[1]);}catch(e){} return m[1]; }
     var s=null; try{s=localStorage.getItem("fm_viewmode_v1");}catch(e){}
+    try{
+      /* one-time migration: desktop is the default view — devices stuck on an
+         old stored mobile/auto preference switch back to desktop once.
+         Explicit choices made afterwards (Settings chips / ?view=) still persist. */
+      if(localStorage.getItem("fm_viewmode_default_v2")==null){
+        localStorage.setItem("fm_viewmode_default_v2","1");
+        localStorage.setItem("fm_viewmode_v1","desktop");
+        return "desktop";
+      }
+    }catch(e){}
     return (s==="mobile"||s==="auto")?s:"desktop";
   }catch(e){ return "desktop"; }
 }

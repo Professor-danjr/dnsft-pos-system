@@ -133,3 +133,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.3 note
 - Adsterra Social Bar script embedded at the end of index.html (before app.js), user-provided code. After deploy, verify on the Vercel URL (phone) that widgets do not cover POS buttons (cart/Charge); if they do, ask to make it desktop-only or remove.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.3`.
+
+
+## v1.7.4 note
+- Desktop is the default view again: one-time migration (fm_viewmode_default_v2) resets devices stuck on an old stored mobile/auto preference back to desktop. Explicit Settings/?view= choices afterwards still persist.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.4`.

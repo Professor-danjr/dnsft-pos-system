@@ -51,6 +51,10 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.4** — Desktop is the default view again: one-time migration resets
+  any device stuck on an old stored mobile/auto preference
+  (`fm_viewmode_default_v2`) back to desktop mode. Explicit choices in
+  Settings (Auto/Mobile/Desktop) or `?view=` links still persist afterwards.
 - **v1.7.3** — Adsterra Social Bar script embedded at the end of `index.html`
   (user-provided widget code, bauval.org/14/…). CPM-style widget ads; check
   on a phone that widgets do not cover POS buttons (cart/Charge).
