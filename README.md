@@ -51,6 +51,14 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.8.1** — Social Bar fix attempt: owner's phone (v1.8.0) showed the POS
+  working but **no social bar**. Likely cause: the 12s auto-hide fired
+  before the (often deliberately delayed) widget injected. Strip now stays
+  (transparent + touch-through while empty = harmless), detection polls up
+  to 60s, height 100px, sandbox gains `allow-popups-to-escape-sandbox`.
+  If still nothing on the phone, the loader is refusing iframe embedding
+  by design (Social Bar is a top-level-page format) — then options are
+  banner-only (safe, working) or a risky raw-page test with rollback.
 - **v1.8.0** — Social Bar retest, isolated the same way as the banner
   (v1.7.9, which works live): the Social Bar script runs inside a sandboxed
   srcdoc iframe in a fixed bottom strip (86px, pointer-events off until the
