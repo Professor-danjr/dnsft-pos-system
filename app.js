@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.2.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.4.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -33,6 +33,141 @@ var Store = {
     await f.set("shifts", Store.readLocal(LS.shifts,null));
   }catch(e){} }
 };
+
+/* ---------- cloud account backend (Cloudflare Pages Functions + KV + R2, optional) ---------- */
+/* Pilot: register/login (email+password or Google) via /api/auth/*, per-user POS
+   data sync via /api/data, product photos via /api/upload -> /api/img?key=... served
+   from R2. Registration capped at PILOT_USER_LIMIT (enforced server-side).
+   Token is a JWT stored in localStorage (fm_cloudtoken_v1). No backend secrets
+   in the browser. If the API is unreachable, the POS keeps working local/offline. */
+var BAKED_API_BASE="https://dnsft-pos-system.pages.dev"; /* Cloudflare backend origin (same-origin "" also works when hosted on Pages) */
+var PILOT_USER_LIMIT=20;
+var backendOk=false, cloudUser=null, cloudPushTimer=null, cloudSyncing=false;
+function backendCfg(){
+  try{ var c=JSON.parse(localStorage.getItem("fm_backendcfg_v1")||"null"); if(c&&typeof c.apiBase==="string") return {apiBase:c.apiBase.replace(/\/+$/,"")}; }catch(e){}
+  return {apiBase:String(BAKED_API_BASE||"").replace(/\/+$/,"")};
+}
+function apiBase(){ return backendCfg().apiBase||""; }
+function backendReady(){ return backendOk; }
+function cloudToken(){ try{ return localStorage.getItem("fm_cloudtoken_v1")||""; }catch(e){ return ""; } }
+function setCloudToken(t){ try{ if(t) localStorage.setItem("fm_cloudtoken_v1",t); else localStorage.removeItem("fm_cloudtoken_v1"); }catch(e){} }
+async function apiFetch(path,opts){
+  opts=opts||{}; var headers={};
+  if(opts.body!==undefined&&opts.body!==null) headers["Content-Type"]="application/json";
+  var tk=cloudToken(); if(tk) headers["Authorization"]="Bearer "+tk;
+  var r=await fetch(apiBase()+path,{method:opts.method||"GET",headers:headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined});
+  var txt=await r.text(); var data=null; try{ data=txt?JSON.parse(txt):null; }catch(e){}
+  if(r.status<200||r.status>=300){ var err=new Error((data&&data.error)||("Request failed ("+r.status+")")); err.status=r.status; err.data=data; throw err; }
+  return data;
+}
+function cloudMeta(){ try{ return JSON.parse(localStorage.getItem("fm_cloudmeta_v1")||"{}"); }catch(e){ return {}; } }
+function cloudData(){ return {products:state.products,sales:state.sales,settings:state.settings,holds:state.holds,seq:state.seq,shifts:state.shifts}; }
+function scheduleCloudPush(){ if(!cloudUser||cloudSyncing) return; if(cloudPushTimer) clearTimeout(cloudPushTimer); cloudPushTimer=setTimeout(function(){ pushCloud(); },900); }
+async function pushCloud(){
+  if(!cloudUser||cloudSyncing) return;
+  try{
+    var r=await apiFetch("/api/data",{method:"PUT",body:{data:cloudData()}});
+    var now=(r&&r.updated_at)||new Date().toISOString(); var cm=cloudMeta();
+    try{ localStorage.setItem("fm_cloudmeta_v1",JSON.stringify({lastPush:now,lastPull:cm.lastPull||null})); }catch(e){}
+    syncAccountUI("Cloud synced "+new Date(now).toLocaleTimeString());
+  }catch(e){ console.warn("cloud push failed",e); }
+}
+async function pullCloud(force){
+  if(!cloudUser) return false;
+  try{
+    var r=await apiFetch("/api/data");
+    if(!r||!r.data){ await pushCloud(); return true; }
+    var cm=cloudMeta(); var localNewer=false;
+    try{ localNewer=!!(cm.lastPush&&r.updated_at&&new Date(cm.lastPush)>new Date(r.updated_at)); }catch(e){}
+    if(force||!localNewer){
+      var d=r.data||{}; cloudSyncing=true;
+      if(Array.isArray(d.products)) state.products=d.products;
+      if(Array.isArray(d.sales)) state.sales=d.sales;
+      if(d.settings) state.settings=d.settings;
+      if(Array.isArray(d.holds)) state.holds=d.holds;
+      if(d.seq) state.seq=d.seq;
+      if(d.shifts) state.shifts=d.shifts;
+      try{ localStorage.setItem("fm_cloudmeta_v1",JSON.stringify({lastPush:cm.lastPush||null,lastPull:new Date().toISOString()})); }catch(e){}
+      saveAll(); renderAll(); cloudSyncing=false;
+      if($("storeNameEl")) $("storeNameEl").textContent=state.settings.storeName;
+    }
+    return true;
+  }catch(e){ cloudSyncing=false; console.warn("cloud pull failed",e); return false; }
+}
+function syncAccountUI(extra){
+  var b=$("accountBtn"); if(b) b.textContent=cloudUser?("👤 "+String(cloudUser.email||"Account").split("@")[0]):"👤 Login";
+  var st=$("accountStatusEl");
+  if(st){ st.textContent=extra||(cloudUser?("Logged in as "+cloudUser.email+" • cloud sync on"):(backendOk?"Backend ready — register or login. (Not logged in: local mode on this device.)":"Backend API not reachable yet — POS works locally. (After the Cloudflare backend is deployed, refresh this page.)")); }
+  var lg=$("accLoggedInEl"), lf=$("accLoginFormEl");
+  if(lg) lg.style.display=cloudUser?"block":"none";
+  if(lf) lf.style.display=cloudUser?"none":"block";
+  var em=$("accUserEmailEl"); if(em&&cloudUser) em.textContent=cloudUser.email||"";
+}
+async function applyAuthResult(r){
+  if(r&&r.token) setCloudToken(r.token);
+  if(r&&r.user){ cloudUser=r.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(r.user)); }catch(e){} }
+  syncAccountUI();
+  if(cloudUser) await pullCloud(false);
+}
+async function cloudSignUp(email,pass){
+  if(!email||!pass||pass.length<6){ toast("Enter email and a password of at least 6 characters","err"); return; }
+  try{
+    if(backendOk){ var h=await apiFetch("/api/health"); if(h&&h.registerOpen===false){ toast("Registration closed — pilot limit of "+PILOT_USER_LIMIT+" users reached","err"); syncAccountUI("Pilot registration is full ("+PILOT_USER_LIMIT+" users)."); return; } }
+    var r=await apiFetch("/api/auth/register",{method:"POST",body:{email:email,password:pass}});
+    backendOk=true; await applyAuthResult(r); toast("Welcome! Account created and signed in","ok");
+  }catch(e){ toast((e&&e.message)||"Register failed","err"); }
+}
+async function cloudLogin(email,pass){
+  if(!email||!pass){ toast("Enter email and password","err"); return; }
+  try{
+    var r=await apiFetch("/api/auth/login",{method:"POST",body:{email:email,password:pass}});
+    backendOk=true; await applyAuthResult(r); toast("Logged in as "+email,"ok");
+  }catch(e){ toast((e&&e.message)||"Login failed","err"); }
+}
+async function cloudGoogle(){
+  window.location.href=apiBase()+"/api/auth/google?origin="+encodeURIComponent(window.location.origin+window.location.pathname);
+}
+async function cloudLogout(){
+  setCloudToken(""); cloudUser=null;
+  try{ localStorage.removeItem("fm_clouduser_v1"); }catch(e){}
+  syncAccountUI(); toast("Logged out — local data stays on this device","ok");
+}
+async function initCloudAuth(){
+  try{
+    var m=String(location.hash||"").match(/cloudtoken=([^&]+)/);
+    if(m){ setCloudToken(decodeURIComponent(m[1])); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+    var em=String(location.hash||"").match(/cloudloginerror=([^&]+)/);
+    if(em){ toast(decodeURIComponent(em[1]),"err"); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+  }catch(e){}
+  try{ var h=await apiFetch("/api/health"); backendOk=!!(h&&h.ok); }catch(e){ backendOk=false; }
+  syncAccountUI();
+  if(!backendOk) return;
+  if(cloudToken()){
+    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; syncAccountUI(); await pullCloud(false); }
+    catch(e){ setCloudToken(""); cloudUser=null; syncAccountUI(); }
+  }
+}
+function dataUrlToBlob(du){
+  var m=String(du).match(/^data:([^;]+);base64,(.*)$/); if(!m) return null;
+  try{ var bin=atob(m[2]); var arr=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i); return new Blob([arr],{type:m[1]}); }catch(e){ return null; }
+}
+async function uploadProductPhoto(du){
+  if(!cloudUser||String(du).indexOf("data:")!==0) return du;
+  try{
+    var r=await apiFetch("/api/upload",{method:"POST",body:{dataUrl:du}});
+    if(r&&r.url) return r.url;
+    return du;
+  }catch(e){ console.warn("photo upload failed, keeping local copy",e); toast("Cloud photo upload failed — photo saved on this device only","err"); return du; }
+}
+async function migratePhotosToCloud(){
+  if(!cloudUser){ toast("Login first","err"); return; }
+  var total=0; state.products.forEach(function(p){ if(p.photo&&String(p.photo).indexOf("data:")===0) total++; });
+  if(!total){ toast("No local photos to migrate","ok"); return; }
+  toast("Uploading "+total+" photo(s) to cloud…");
+  var n=0;
+  for(var i=0;i<state.products.length;i++){ var p=state.products[i]; if(p.photo&&String(p.photo).indexOf("data:")===0){ p.photo=await uploadProductPhoto(p.photo); n++; } }
+  saveAll(); renderAll(); toast("Migrated "+n+" photo(s) to cloud storage","ok"); syncAccountUI("Photos migrated to cloud: "+n);
+}
 
 /* seed catalogue (store defaults for fresh devices) */
 var SEED_PHOTOS={};
@@ -74,7 +209,7 @@ var state={ products:[], sales:[], settings:null, holds:[], seq:1001,
   catFilter:"All", prodSearch:"", invSearch:"", invCat:"All", invStock:"All",
   editingId:null, labelQty:{}, receiptFilter:"", quickScan:true, scanLog:[], scanMode:"camera", cameraFacing:"user", viewMode:"desktop",
   shifts:{current:null,history:[]} };
-function saveAll(){ Store.writeLocal(LS.products,state.products); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); }
+function saveAll(){ Store.writeLocal(LS.products,state.products); Store.writeLocal(LS.sales,state.sales); Store.writeLocal(LS.settings,state.settings); Store.writeLocal(LS.holds,state.holds); Store.writeLocal(LS.seq,state.seq); Store.writeLocal(LS.shifts,state.shifts); Store.pushKv(); scheduleCloudPush(); }
 
 /* ---------- view mode (mobile / desktop / auto) ---------- */
 function readViewMode(){
@@ -513,15 +648,24 @@ function genSku(){ var max=0; state.products.forEach(function(p){ var n=Number(S
 function saveProduct(){
   var name=$("pNameInput").value.trim(); if(!name){toast("Name required","err");return;}
   var sku=$("pSkuInput").value.replace(/\D/g,"").slice(0,13)||genSku();
-  var keepEmoji=state.editingId?(function(){ var ex=state.products.find(function(x){return x.id===state.editingId;}); return ex&&ex.emoji?ex.emoji:"🛒"; })():"🛒";
+  var isNew=!state.editingId;
+  if(isNew&&findBySku(sku)){toast("SKU already exists","err");return;}
+  var existing=state.editingId?(function(){ var ex=state.products.find(function(x){return x.id===state.editingId;}); return ex?ex:null; })():null;
+  var keepEmoji=existing&&existing.emoji?existing.emoji:"🛒";
   var data={name:name,sku:sku,cat:$("pCatInput").value.trim()||"General",
     price:Math.max(0,Number($("pPriceInput").value)||0),cost:Math.max(0,Number($("pCostInput").value)||0),
     stock:Math.max(0,Math.floor(Number($("pStockInput").value)||0)),unit:$("pUnitSelect").value,
     low:Math.max(0,Math.floor(Number($("pLowInput").value)||0)),emoji:keepEmoji,photo:pendingPhoto,
     badgeText:$("pBadgeInput").value.trim().slice(0,12),badgeColor:badgeColor({badgeColor:$("pBadgeColorInput").value})};
-  if(state.editingId){ var p=state.products.find(function(x){return x.id===state.editingId;}); if(p) Object.assign(p,data); toast("Product updated","ok"); }
-  else { if(findBySku(sku)){toast("SKU already exists","err");return;} data.id="p"+Date.now(); state.products.push(data); toast("Product added","ok"); }
-  saveAll(); closeOv("overlayProductModal"); renderAll();
+  var finish=function(photo){
+    data.photo=photo;
+    if(existing){ Object.assign(existing,data); toast("Product updated","ok"); }
+    else { data.id="p"+Date.now(); state.products.push(data); toast("Product added","ok"); }
+    saveAll(); closeOv("overlayProductModal"); renderAll();
+  };
+  var isNewPhoto=pendingPhoto&&String(pendingPhoto).indexOf("data:")===0&&(!existing||pendingPhoto!==existing.photo);
+  if(isNewPhoto&&cloudUser){ toast("Uploading photo to cloud…"); uploadProductPhoto(pendingPhoto).then(function(u){ finish(u); },function(){ finish(pendingPhoto); }); }
+  else finish(pendingPhoto);
 }
 
 /* ---------- barcodes ---------- */
@@ -1175,6 +1319,15 @@ function bind(){
   $("prodSearchInput").oninput=function(e){ state.prodSearch=e.target.value; renderProdGrid(); };
   $("barcodeInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ var v=e.target.value.trim(); if(v){ if(addToCart(v,1)){ e.target.value=""; e.target.focus(); } } } });
   $("scanCamBtn").onclick=openScanChoice;
+  $("accountBtn").onclick=function(){ syncAccountUI(); var cu=$("accCfgUrlInput"); if(cu){ cu.value=backendCfg().apiBase||""; } openOv("overlayAccountModal"); };
+  $("accLoginBtn").onclick=function(){ cloudLogin($("accEmailInput").value.trim(),$("accPassInput").value); };
+  $("accRegisterBtn").onclick=function(){ cloudSignUp($("accEmailInput").value.trim(),$("accPassInput").value); };
+  $("accGoogleBtn").onclick=function(){ cloudGoogle(); };
+  $("accLogoutBtn").onclick=function(){ cloudLogout(); };
+  $("accSyncBtn").onclick=function(){ pushCloud(); };
+  $("accPullBtn").onclick=function(){ if(window.confirm("Replace data on this device with the latest cloud copy?")) pullCloud(true); };
+  $("accMigrateBtn").onclick=function(){ migratePhotosToCloud(); };
+  $("accSaveCfgBtn").onclick=function(){ try{ localStorage.setItem("fm_backendcfg_v1",JSON.stringify({apiBase:$("accCfgUrlInput").value.trim()})); }catch(e){} toast("Backend API URL saved on this device","ok"); initCloudAuth(); };
   $("scannerCloseBtn").onclick=function(){ closeOv("overlayScannerModal"); };
   $("camFrontBtn").onclick=function(){ setCamFacing("user"); };
   $("camBackBtn").onclick=function(){ setCamFacing("environment"); };
@@ -1340,12 +1493,13 @@ async function init(){
   saveAll();
   $("storeNameEl").textContent=state.settings.storeName;
   var _ve=$("appVersionEl"); if(_ve) _ve.textContent=APP_VERSION;
+  try{ initCloudAuth(); }catch(e){}
   renderAll();
   try{ syncScanModeUI(); updateDeviceStatus(); }catch(sui){}
   try{ applyViewMode(state.viewMode); }catch(svi){}
   setInterval(function(){ var d=new Date(); var el=$("clockEl"); if(el) el.textContent=d.toLocaleDateString([],{weekday:"short",month:"short",day:"numeric"})+" • "+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"}); },1000);
   switchTab("pos");
-  window.FreshMart={version:APP_VERSION,state:state,addToCart:addToCart,findBySku:findBySku,onScanText:onScanText,openScanChoice:openScanChoice,openScanner:openScanner,openDeviceScanner:openDeviceScanner,seedProducts:seedProducts,setViewMode:setViewMode,readViewMode:readViewMode,applyViewMode:applyViewMode,fitDesktopZoom:fitDesktopZoom};
+  window.FreshMart={version:APP_VERSION,cloudUser:function(){return cloudUser;},backendReady:function(){return backendOk;},state:state,addToCart:addToCart,findBySku:findBySku,onScanText:onScanText,openScanChoice:openScanChoice,openScanner:openScanner,openDeviceScanner:openDeviceScanner,seedProducts:seedProducts,setViewMode:setViewMode,readViewMode:readViewMode,applyViewMode:applyViewMode,fitDesktopZoom:fitDesktopZoom};
 }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",init); else init();
 })();

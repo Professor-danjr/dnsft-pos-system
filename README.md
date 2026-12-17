@@ -33,6 +33,13 @@ Full grocery point-of-sale generator:
   Voided receipts are excluded.
 - **Dashboard**: KPIs, 7-day sales chart, top sellers, low-stock list.
 - **Settings**: store name/address/phone, tax rate, currency, receipt footer.
+- **Account & cloud (optional Cloudflare backend)**: register/login with
+  email+password or Google via Cloudflare Pages Functions (`functions/api/*`).
+  Sessions are JWT bearer tokens; accounts + per-user POS data (products incl.
+  photo URLs, sales, settings in KV) are checked against the 20-user pilot cap
+  server-side; new product photos upload to an R2 bucket (per-user folders) and
+  are served back via `/api/img?key=...`. Without a reachable backend the POS runs
+  fully local/offline. Setup (bindings + secrets in Cloudflare dashboard): see DEPLOY.md.
 
 ## Versioning (bump on EVERY release)
 - Current version lives in ONE place: `APP_VERSION` at the top of `src/app.js`.
@@ -46,6 +53,15 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.4.1** — Split deployment configured: frontend stays on **Vercel**, backend
+  on **Cloudflare** (`BAKED_API_BASE` = Pages origin; `.vercelignore` excludes
+  `functions/` from Vercel). OG tags point back at the Vercel URL.
+- **v1.4.0** — Backend switched from Supabase to **Cloudflare** (Pages Functions +
+  KV + R2): same account/photo features, no keys in the browser; 20-user pilot cap
+  enforced server-side. (v1.3.0’s Supabase layer was never deployed.)
+- **v1.3.0** — Optional cloud backend (Supabase): register/login via email+password
+  or Google, per-user POS data sync, product-photo cloud storage, 20-user pilot cap.
+  Local/offline mode unchanged when not configured.
 - **v1.2.1** — Default store name is now uppercase **DANSOFT** (existing installs
   stored as “Dansoft” migrate automatically; custom names untouched).
 - **v1.2.0** — Share-preview (OG/Twitter) metadata using the Dansoft POS artwork:

@@ -36,7 +36,7 @@
 <script src="vendor/html5-qrcode.min.js"></script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.2.1</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.4.1</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -47,6 +47,7 @@
   </div>
   <div class="row" style="margin-left:auto">
     <span class="clock" id="clockEl">—</span>
+    <button class="tabBtn" id="accountBtn">👤 Login</button>
     <button class="tabBtn" id="settingsBtn">⚙ Settings</button>
   </div>
 </div></div>
@@ -362,6 +363,43 @@
     <label class="row small mut" style="margin-top:12px;cursor:pointer"><input type="checkbox" id="quickScanCheck"> Skip this popup while scanning (quick-scan mode)</label>
   </div>
   <div class="modal-f"><button class="btn ghost" id="scanAddMoreBtn">➕ Add more</button><button class="btn" id="scanPayBtn">💵 Pay</button></div>
+</div></div>
+
+<div class="overlay" id="overlayAccountModal"><div class="modal">
+  <div class="modal-h"><b>👤 Account &amp; cloud</b><button class="x" data-close="overlayAccountModal">✕</button></div>
+  <div class="modal-b">
+    <div id="accountStatusEl" class="mut small" style="margin-bottom:10px">…</div>
+    <div id="accLoginFormEl">
+      <div class="formGrid">
+        <label class="f full">Email<input id="accEmailInput" type="email" autocomplete="email" placeholder="you@example.com"></label>
+        <label class="f full">Password<input id="accPassInput" type="password" autocomplete="current-password" placeholder="At least 6 characters"></label>
+      </div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+        <button class="btn" id="accLoginBtn" type="button">Login</button>
+        <button class="btn ghost" id="accRegisterBtn" type="button">Register</button>
+        <button class="btn ghost" id="accGoogleBtn" type="button">Continue with Google</button>
+      </div>
+      <div class="mut small" style="margin-top:8px">Pilot build: registration is limited to the first 20 accounts.</div>
+    </div>
+    <div id="accLoggedInEl">
+      <div class="small">Signed in as <b id="accUserEmailEl"></b></div>
+      <div class="row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn ghost" id="accSyncBtn" type="button">☁ Sync now</button>
+        <button class="btn ghost" id="accPullBtn" type="button">⬇ Pull latest</button>
+        <button class="btn ghost" id="accMigrateBtn" type="button">🖼 Upload local photos</button>
+        <button class="btn ghost" id="accLogoutBtn" type="button">Logout</button>
+      </div>
+      <div class="mut small" style="margin-top:8px">Products, sales, settings and product photos are stored in your account’s cloud storage and sync across devices where you are logged in.</div>
+    </div>
+    <details style="margin-top:14px"><summary class="small" style="font-weight:800;cursor:pointer">Backend configuration (admin)</summary>
+      <div class="formGrid" style="margin-top:8px">
+        <label class="f full">Backend API URL (Cloudflare Pages origin)<input id="accCfgUrlInput" placeholder="Leave blank when hosted on Cloudflare Pages"></label>
+      </div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="accSaveCfgBtn" type="button">Save backend API URL on this device</button></div>
+      <div class="mut small" style="margin-top:6px">Leave blank if this site is served by Cloudflare Pages (same-origin /api). Only set this when the frontend is hosted elsewhere (e.g. Vercel) — then enter your Cloudflare Pages address, e.g. https://dnsft-pos-system.pages.dev</div>
+    </details>
+  </div>
+  <div class="modal-f"><button class="btn ghost" data-close="overlayAccountModal">Close</button></div>
 </div></div>
 
 <div class="overlay" id="overlaySettingsModal"><div class="modal">
