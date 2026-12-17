@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.8.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.8.5"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }

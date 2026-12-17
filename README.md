@@ -51,6 +51,17 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.8.5** — Social Bar iframe RETRY at owner's request ("i try natin
+  ulit ... ng maingat na pwede tayo bumalik mamaya sa last newer
+  version"): previous sandboxed attempts (v1.8.0/v1.8.1) showed the POS
+  fine but no bar on the phone. This retry changes: broader sandbox
+  (`allow-top-navigation-by-user-activation`, `allow-forms`,
+  `allow-modals` added), taller 150px bottom frame, detection polls
+  every 500ms for 90s checking body elements/documentElement growth,
+  frame touches enabled only after the widget injects. Strip is
+  transparent + touch-through while empty, so a no-show costs nothing.
+  **Rollback = re-push the v1.8.4 ZIP** (attached in chat) or delete
+  the `#adsterraSocialCtn` block.
 - **v1.8.4** — Bottom banners side by side on wide screens: at ≥1240px
   viewport width the bottom stack becomes a row (468×60 + 728×90 sharing
   the bottom edge, 8px gap). Below 1240px (incl. all phones) they stay

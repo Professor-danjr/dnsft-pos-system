@@ -193,3 +193,10 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.8.4 note
 - Owner asked: can the two bottom banners sit side by side? 468+728 = 1196px wide, so side-by-side only works on wide screens. v1.8.4: at >=1240px viewport the bottom stack becomes a row (468x60 left, 728x90 right, bottoms aligned, 8px gap); below 1240px it stays the v1.8.3 column stack with phone scaling. Preview-verified at 1280x800: f468 x38-506, f728 x514-1242, both bottoms = viewport bottom, both creatives load, POS intact.
 - Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.4`.
+
+
+## v1.8.5 note
+- Owner-requested Social Bar iframe RETRY (previous sandboxed attempts v1.8.0/v1.8.1: POS fine, no bar). Changes this time: broader sandbox (allow-top-navigation-by-user-activation, allow-forms, allow-modals), taller 150px fixed bottom frame (#adsterraSocialCtn over the banner stack, z46), detection every 500ms for 90s, touches enabled only after widget injects; transparent + touch-through while empty.
+- ROLLBACK (owner asked to be able to return to the last newer version): re-extract the v1.8.4 ZIP (the attachment just above this release in chat) over the repo root and push - that restores v1.8.4 exactly (top 320x50 + bottom 468/728 stack, no social code). Alternatively delete the #adsterraSocialCtn block in the next patch. POS cannot be blanked by this block (sandboxed srcdoc iframe); worst case is a useless/no-op strip once detection enables touches.
+- User test: push v1.8.5, open POS on phone, wait up to ~90 seconds using the POS normally. Bar appears at bottom = success (CPM). Still nothing after 90s = loader refuses iframes definitively; rollback to v1.8.4 zip.
+- Modified files: `app.js`, `index.html`, `styles.css`, `README.md`. No new files. Commit message: `v1.8.5`.
