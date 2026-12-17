@@ -51,6 +51,40 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.10.3** — Non-cancelable pop-ups now show **no buttons at all**
+  (owner request: “Kapag Non Cancelable dapat walang button”):
+  the ✕ and both Button 1/Button 2 are hidden, so the pop-up cannot
+  be dismissed by the user — it disappears only when cleared from
+  Developer → Controls → Clear / stop pop-up. Safety: the pop-up is
+  never shown to the developer account itself (skip when
+  `isDeveloper()`/`isAdminAccount()` — live admin flag or the stored
+  `fm_clouduser_v1` when a token is present), so the owner can't lock
+  himself out of the Controls needed to clear it; preview it
+  logged-out/incognito. Cancelable pop-ups unchanged. Also carries
+  v1.10.2 (single-choice show-mode) and v1.10.1 (double-encode fix)
+  if those were not pushed yet.
+- **v1.10.2** — Push Pop-up Message show-mode is now a single-choice
+  group (owner request): exactly one of One time / Every open /
+  Non-cancelable stays checked — ticking one unticks the others, and
+  unticking the selected one falls back to Every open (previously
+  Once/Every were mutually exclusive but Non-cancelable was
+  independent, so all three could be checked, or none). Payload
+  mapping: One time → `one-time`; Every open → `every-open`;
+  Non-cancelable → `every-open` + `nonCancelable`. Other broadcast
+  holes fixed: one-time pop-ups now record the device seen-flag when
+  actually shown (navigating away without dismissing no longer
+  re-shows it next load); the pop-up waits while another dialog
+  (payment/scanner/settings) is open instead of interrupting it
+  (retries every 2s, shows anyway after ~60s); Deploy is guarded
+  against double-clicks (single in-flight request, button disabled).
+  No Esc/backdrop close exists in the app, so non-cancelable has no
+  UI bypass (✕ hidden with `display:none`). Also carries the v1.10.1
+  double-encode deploy fix if v1.10.1 was not pushed yet.
+- **v1.10.1** — Broadcast deploy fix: `deployBroadcast` passed
+  `JSON.stringify(payload)` but `apiFetch` already stringifies the body
+  (all other callers pass objects), so the server received a JSON string
+  and reported "Title or Message is required" despite filled fields
+  (owner phone, v1.10.0). Now passes the payload object directly.
 - **v1.10.0** — Developer tab + broadcast pop-up (owner request):
   a top **🧪 Developer** tab appears only for the developer (owner)
   account (`cloudUser.admin` from `/api/auth/me|login|register`,

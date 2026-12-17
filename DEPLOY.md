@@ -225,3 +225,36 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - NEW BACKEND FILE: `functions/api/broadcast.js` (+ routes in `worker.js`, + admin flag in `_lib.js`/`login.js`/`register.js`). GET /api/broadcast is public; POST/DELETE require owner JWT. Storage key broadcast:current (sanitized: title 80, message 1000, buttons 40). E2E tested locally 14/14 (mock R2: 401/403 guards, truncation, mode normalization, delete). Frontend fetches on every load: one-time -> localStorage fm_broadcast_seen_<id> after dismiss; every-open -> each load; non-cancelable hides the ✕ (buttons still close + record seen). Texts render via textContent.
 - IMPORTANT for MGit push: commit the NEW file `functions/api/broadcast.js` (untracked files are the usual miss). Push triggers both Vercel (frontend) and Cloudflare (worker) deploys; until the worker deploy lands, Deploy shows a graceful failure message. Owner test: login as developer -> Developer tab -> Push Pop-up Message -> fill + Deploy -> open the site logged-out/incognito -> pop-up appears; Controls -> Clear/stop removes it.
 - Modified: `app.js`, `index.html`, `worker.js`, `functions/_lib.js`, `functions/api/auth/login.js`, `functions/api/auth/register.js`, `README.md`. New: `functions/api/broadcast.js` (33 files in ZIP now). Commit message: `v1.10.0`.
+
+
+## v1.10.1 note
+- Broadcast deploy bug fix: `deployBroadcast` sent `body: JSON.stringify(payload)` but `apiFetch` already JSON-stringifies bodies (all other callers pass objects - data PUT, register, login, upload). The server therefore received a JSON *string*, `body.title`/`body.message` were undefined, and it replied 400 "Title or Message is required" even with fields filled (owner phone screenshot, v1.10.0; backend itself was live and correct). Fix: pass the payload object (`body: payload`).
+- Verified in preview by capturing the outgoing fetch body: now parses to an object with the typed title/message/mode; the preview (signed-out) then correctly reaches the owner-auth check (401 Not logged in), while the owner's logged-in phone passes it and deploys (backend E2E 14/14 from v1.10.0).
+- Modified: `app.js`, `index.html` (version), `README.md`. No new files (33 files). Commit message: `v1.10.1`. Retry the same Deploy on the phone after pushing - same Title/Message/checkboxes as in the screenshot will go through.
+
+
+## v1.10.2 (patch) — Push Pop-up Message single-choice mode
+- Show-mode checkboxes are now a single-choice group: exactly one of
+  One time / Every open / Non-cancelable stays checked (ticking one
+  unticks the others; unticking the selected one falls back to
+  Every open). Mapping: One time -> mode one-time; Every open ->
+  every-open; Non-cancelable -> every-open + nonCancelable:true.
+- Popup behavior fixes: one-time seen-flag recorded when shown;
+  popup waits while another dialog is open (payment/scanner/etc.);
+  Deploy button guarded against double-clicks.
+- Carries the v1.10.1 broadcast double-encode fix if v1.10.1 was
+  not pushed. Backend unchanged in v1.10.2 (no new files).
+  Commit message: v1.10.2.
+
+
+## v1.10.3 (patch) — Non-cancelable pop-up has NO buttons
+- Owner request: “Kapag Non Cancelable dapat walang button”. The
+  pop-up now hides the ✕ and both action buttons when
+  nonCancelable is true — it cannot be dismissed by the user and
+  disappears only via Developer → Controls → Clear / stop pop-up.
+- Safety: non-cancelable pop-ups are never shown to the developer
+  account (isDeveloper/isAdminAccount skip), so the owner cannot
+  lock himself out of the Controls needed to clear it. Preview
+  non-cancelable pop-ups logged-out/incognito. Cancelable pop-ups
+  unchanged. Carries v1.10.2 + v1.10.1 if not pushed yet.
+  Backend unchanged (no new files). Commit message: v1.10.3.

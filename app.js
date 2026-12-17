@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.10.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.10.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -180,25 +180,58 @@ function saveCashierNickname(){
   toast("Cashier nickname saved — it will appear on receipts","ok");
 }
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
-var broadcastShown=false;
+function isAdminAccount(){
+  if(cloudUser&&cloudUser.admin) return true;
+  if(cloudToken()){ try{ var su=JSON.parse(localStorage.getItem("fm_clouduser_v1")||"null"); if(su&&su.admin) return true; }catch(e){} }
+  return false;
+}
+var broadcastShown=false, pendingBroadcast=null, broadcastRetry=0, bcDeploying=false;
 async function checkBroadcastPopup(){
   if(broadcastShown) return;
   try{
     var r=await apiFetch("/api/broadcast");
     if(!r||!r.active) return;
     if(r.mode==="one-time"){ var seen=""; try{ seen=localStorage.getItem("fm_broadcast_seen_"+r.id)||""; }catch(e){} if(seen) return; }
-    broadcastShown=true;
-    showBroadcastPopup(r);
+    if(r.nonCancelable&&(isDeveloper()||isAdminAccount())) return; /* never lock the developer out with their own no-button pop-up — preview it logged-out */
+    pendingBroadcast=r; broadcastRetry=0;
+    tryShowPendingBroadcast();
   }catch(e){}
+}
+function tryShowPendingBroadcast(){
+  if(!pendingBroadcast||broadcastShown) return;
+  var busy=false, ovs=document.querySelectorAll(".overlay.open");
+  for(var i=0;i<ovs.length;i++){ if(ovs[i].id!=="overlayBroadcastModal"){ busy=true; break; } }
+  if(busy){ /* another dialog is open (payment/scanner/settings…) — wait for it instead of interrupting that transaction */
+    broadcastRetry++;
+    if(broadcastRetry<30){ setTimeout(tryShowPendingBroadcast,2000); return; }
+    /* still busy after ~60s: show anyway so the message is not lost */
+  }
+  broadcastShown=true;
+  var b=pendingBroadcast; pendingBroadcast=null;
+  showBroadcastPopup(b);
+}
+function syncBcModeGroup(src){
+  /* Push Pop-up Message show-mode: exactly ONE of the three checkboxes stays checked.
+     One time -> mode one-time; Every open -> every-open; Non-cancelable -> every-open + nonCancelable. */
+  var oc=$("bcModeOnceCheck"), oe=$("bcModeEveryCheck"), nc=$("bcNonCancelCheck");
+  if(src&&(src===oc||src===oe||src===nc)&&src.checked){ if(oc&&src!==oc)oc.checked=false; if(oe&&src!==oe)oe.checked=false; if(nc&&src!==nc)nc.checked=false; return; }
+  if(!((oc&&oc.checked)||(oe&&oe.checked)||(nc&&nc.checked))){ if(oe) oe.checked=true; }
 }
 function showBroadcastPopup(b){
   var t=$("broadcastTitleEl"), m=$("broadcastMessageEl"), b1=$("broadcastBtn1El"), b2=$("broadcastBtn2El"), x=$("broadcastXBtn");
   if(t) t.textContent=b.title||"Notice";
   if(m) m.textContent=b.message||"";
-  if(b1){ b1.textContent=b.btn1||"OK"; b1.hidden=false; b1.onclick=function(){ finishBroadcast(b); }; }
-  if(b2){ if(b.btn2){ b2.textContent=b.btn2; b2.hidden=false; } else b2.hidden=true; b2.onclick=function(){ finishBroadcast(b); }; }
+  if(b.nonCancelable){ /* Non-cancelable = NO buttons at all (no ✕, no Button 1/2) — it disappears only when cleared from Developer Controls */
+    if(b1) b1.hidden=true;
+    if(b2) b2.hidden=true;
+  }else{
+    if(b1){ b1.textContent=b.btn1||"OK"; b1.hidden=false; b1.onclick=function(){ finishBroadcast(b); }; }
+    if(b2){ if(b.btn2){ b2.textContent=b.btn2; b2.hidden=false; } else b2.hidden=true; b2.onclick=function(){ finishBroadcast(b); }; }
+  }
   if(x){ x.style.display=b.nonCancelable?"none":""; x.onclick=function(){ finishBroadcast(b); }; }
   openOv("overlayBroadcastModal");
+  /* one-time: mark seen as soon as it is actually shown — navigating away without dismissing still counts as the one time */
+  if(b&&b.mode==="one-time"){ try{ localStorage.setItem("fm_broadcast_seen_"+b.id,"1"); }catch(e){} }
 }
 function finishBroadcast(b){
   closeOv("overlayBroadcastModal");
@@ -229,16 +262,23 @@ async function refreshBroadcastStatus(){
 }
 async function deployBroadcast(){
   var st=$("bcStatusEl"); if(!st) return;
-  var mode=$("bcModeOnceCheck").checked?"one-time":"every-open";
-  var payload={title:$("bcTitleInput").value.trim(),message:$("bcMessageInput").value.trim(),btn1:$("bcBtn1Input").value.trim(),btn2:$("bcBtn2Input").value.trim(),mode:mode,nonCancelable:$("bcNonCancelCheck").checked};
+  if(bcDeploying) return; /* double-click guard: one deploy at a time */
+  syncBcModeGroup(null);
+  /* single-choice mapping (priority if the DOM were ever inconsistent): Non-cancelable > One time > Every open */
+  var mode="every-open", nonCancel=false;
+  if($("bcNonCancelCheck")&&$("bcNonCancelCheck").checked){ mode="every-open"; nonCancel=true; }
+  else if($("bcModeOnceCheck")&&$("bcModeOnceCheck").checked){ mode="one-time"; }
+  var payload={title:$("bcTitleInput").value.trim(),message:$("bcMessageInput").value.trim(),btn1:$("bcBtn1Input").value.trim(),btn2:$("bcBtn2Input").value.trim(),mode:mode,nonCancelable:nonCancel};
   if(!payload.title&&!payload.message){ st.textContent="Maglagay muna ng Title o Message."; return; }
+  var btn=$("bcDeployBtn"); bcDeploying=true; if(btn) btn.disabled=true;
   st.textContent="Deploying…";
   try{
-    var r=await apiFetch("/api/broadcast",{method:"POST",body:JSON.stringify(payload)});
-    st.textContent="✅ Pop-up deployed! id="+(r.id||"")+" • mode="+mode+" • non-cancelable="+(payload.nonCancelable?"yes":"no");
-    broadcastShown=false; refreshBroadcastStatus();
+    var r=await apiFetch("/api/broadcast",{method:"POST",body:payload});
+    st.textContent="✅ Pop-up deployed! id="+(r.id||"")+" • mode="+mode+" • non-cancelable="+(nonCancel?"yes":"no");
+    broadcastShown=false; pendingBroadcast=null; broadcastRetry=0; refreshBroadcastStatus();
     toast("Broadcast pop-up deployed","ok");
   }catch(e){ st.textContent="❌ Deploy failed: "+((e&&e.message)||e); }
+  bcDeploying=false; if(btn) btn.disabled=false;
 }
 async function clearBroadcast(){
   var st=$("devControlsStatusEl"); if(st) st.textContent="Clearing…";
@@ -1517,9 +1557,11 @@ function bind(){
   var devUsersBtn=$("accDevUsersBtn"); if(devUsersBtn) devUsersBtn.onclick=function(){ loadDevUsers(); };
   var dcBtn=$("devControlsBtn"); if(dcBtn) dcBtn.onclick=function(){ var p=$("devControlsPanel"); p.hidden=!p.hidden; $("devPushPanel").hidden=true; if(!p.hidden) loadDevControls(); };
   var dpBtn=$("devPushBtn"); if(dpBtn) dpBtn.onclick=function(){ var p=$("devPushPanel"); p.hidden=!p.hidden; $("devControlsPanel").hidden=true; if(!p.hidden) refreshBroadcastStatus(); };
-  var oc=$("bcModeOnceCheck"), oe=$("bcModeEveryCheck");
-  if(oc) oc.onchange=function(){ if(oc.checked&&oe) oe.checked=false; };
-  if(oe) oe.onchange=function(){ if(oe.checked&&oc) oc.checked=false; };
+  var oc=$("bcModeOnceCheck"), oe=$("bcModeEveryCheck"), nc=$("bcNonCancelCheck");
+  if(oc) oc.onchange=function(){ syncBcModeGroup(oc); };
+  if(oe) oe.onchange=function(){ syncBcModeGroup(oe); };
+  if(nc) nc.onchange=function(){ syncBcModeGroup(nc); };
+  syncBcModeGroup(null); /* exactly one mode selected at all times (v1.10.2) */
   var dhb=$("devHealthBtn"); if(dhb) dhb.onclick=loadDevControls;
   var dub=$("devUsersBtn"); if(dub) dub.onclick=loadDevUsersIntoPanel;
   var dbr=$("devBroadcastRefreshBtn"); if(dbr) dbr.onclick=refreshBroadcastStatus;
