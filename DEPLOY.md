@@ -123,3 +123,13 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.1 note
 - Adsterra ad slot below the header: paste the Adsterra banner code (container div + invoke script from Adsterra dashboard) INSIDE `<div id="adsterraTopCtn" class="adsterra-top">...</div>` in `index.html` (marked by HTML comments). While empty it is hidden (no gap). To show ads on the Perchance copy too, paste the same code in the Perchance editor's index.html at the same spot.
 - No new files in this release (modified: `app.js`, `index.html`, `styles.css`, `README.md`). Commit message: `v1.7.1`.
+
+
+## v1.7.2 note
+- Adsterra 320x50 banner embedded in the top slot (#adsterraTopCtn below header) using the user-provided atOptions iframe code. Ad unit registered for the Vercel domain — verify the creative on https://dnsft-pos-system.vercel.app after deploy (may stay blank on other domains).
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.2`.
+
+
+## v1.7.3 note
+- Adsterra Social Bar script embedded at the end of index.html (before app.js), user-provided code. After deploy, verify on the Vercel URL (phone) that widgets do not cover POS buttons (cart/Charge); if they do, ask to make it desktop-only or remove.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.3`.

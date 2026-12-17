@@ -51,6 +51,13 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.3** — Adsterra Social Bar script embedded at the end of `index.html`
+  (user-provided widget code, bauval.org/14/…). CPM-style widget ads; check
+  on a phone that widgets do not cover POS buttons (cart/Charge).
+- **v1.7.2** — Adsterra 320×50 banner embedded in the top slot
+  (`#adsterraTopCtn` below the header): user-provided `atOptions` iframe
+  code (key …bace6) inside the slot div. Ad unit is registered for the
+  Vercel domain, so the creative serves on the deployed site.
 - **v1.7.1** — Adsterra ad slot below the header: empty `#adsterraTopCtn`
   container inserted between the topbar and the main wrap in `index.html`
   (hidden while empty via `.adsterra-top:empty{display:none}`; centered,
