@@ -46,6 +46,8 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.1.1** — Header fix: Settings button no longer wraps to its own row when the
+  version label widened the brand (desktop header is now nowrap; tabs scroll if needed).
 - **v1.1.0** — Centered empty-catalogue state (icon removed); removed the redundant
   "Add" button beside Scanner (barcode Enter still adds); tax is OFF by default
   (0% — enable any rate in Settings / Inventory Tax %).

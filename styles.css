@@ -23,8 +23,10 @@ body{
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:.2px}
 .brand-badge{height:44px;width:auto;border-radius:12px;background:#17171b;display:flex;align-items:center;overflow:hidden;padding:4px 8px;border:1px solid rgba(255,255,255,.06);box-shadow:5px 5px 12px #050506,-5px -5px 12px #2b2b31}
 .brand-badge img{height:36px;width:auto;max-width:118px;object-fit:contain}
-.brand small{display:block;font-weight:600;font-size:11.5px;opacity:.85;letter-spacing:2px;color:#f9a8d4}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:6px}
+.brand small{display:block;font-weight:600;font-size:11.5px;opacity:.85;letter-spacing:1px;color:#f9a8d4}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:6px;min-width:0}
+.topbar-in>.brand{flex:none}
+.topbar-in>.row{flex:none}
 .tabBtn{
   border:1px solid rgba(255,255,255,.06); background:#17171b; color:#f5f3f5;
   padding:8px 13px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13.5px;
@@ -243,7 +245,8 @@ body[data-view="desktop"] .prodGrid{max-height:640px;grid-template-columns:repea
 body[data-view="desktop"] .formGrid{grid-template-columns:1fr 1fr}
 body[data-view="desktop"] .scanChoice{grid-template-columns:1fr 1fr}
 body[data-view="desktop"] .cartCard{align-self:stretch}
-body[data-view="desktop"] .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}
+body[data-view="desktop"] .topbar-in{flex-wrap:nowrap}
+body[data-view="desktop"] .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin;min-width:0}
 body[data-view="desktop"] .tabBtn{white-space:nowrap;flex:none}
 body[data-view="desktop"] #cartBarEl.show{display:none}
 /* ---- mobile app redesign (mobile file / ?view=mobile only; desktop untouched) ---- */
