@@ -51,6 +51,15 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.13.2** — The Registration Currently Closed dialog now also
+  appears **up front on Google sign-in**: the Google button first
+  checks `/api/health`, and if registration is closed it shows the
+  dialog (with a “Continue with Google” button) instead of
+  redirecting silently. The server still decides on return —
+  existing accounts and the developer account sign in as usual,
+  while brand-new Google accounts are redirected back with the
+  closed message (dialog again). Health-check failure falls back
+  to proceeding straight to Google (server decides).
 - **v1.13.1** — When registration is full/at the USER # cap (or set to
   0 = closed), attempting to register now opens a professional English
   pop-up dialog (**Registration Currently Closed**, `#overlayRegClosedModal`)

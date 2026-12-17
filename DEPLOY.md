@@ -325,3 +325,16 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   403 race, and Google sign-up return (#cloudloginerror).
   Frontend-only change (app.js + index.html); no backend
   change and no new files. Commit message: v1.13.1.
+
+
+## v1.13.2 (patch) — Registration-closed dialog also on Google sign-in
+- The Continue/Google button now pre-checks /api/health: when
+  registration is closed it shows the Registration Currently
+  Closed dialog up front (with a Continue with Google button)
+  instead of silently redirecting. Server still decides on
+  return: existing + developer accounts sign in; brand-new
+  Google accounts get the closed redirect (dialog again).
+  Health failure falls back to direct Google redirect.
+- Frontend-only (app.js + index.html); backend unchanged
+  (already live with user-limit/user-detail routes).
+  No new files. Commit message: v1.13.2.

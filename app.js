@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.13.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.13.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -187,16 +187,21 @@ function regClosedLimitFromText(txt){
   var m=String(txt||"").match(/limit of (\d+)/i);
   return m?Number(m[1]):undefined;
 }
-function showRegClosedDialog(limit){
+function showRegClosedDialog(limit,opts){
   /* Registration full/closed pop-up (professional English copy in index.html).
      Shown when the USER # cap is reached or set to 0 — existing users and the
-     developer account are unaffected (server-side gate is registration-only). */
+     developer account are unaffected (server-side gate is registration-only).
+     opts.google: also show the "Continue with Google" button (Google pre-check —
+     the server still decides on return: existing/admin accounts sign in, new
+     accounts are redirected back here with the closed message). */
   var limEl=$("regClosedLimitEl");
   if(limEl){
     var n=Number(limit), has=(limit!==undefined&&limit!==null&&isFinite(n));
     limEl.textContent=has?("The current registration limit is "+n+" user account"+(n===1?"":"s")+"."):"";
     limEl.hidden=!has; limEl.style.display=has?"":"none";
   }
+  var gb=$("regClosedGoogleBtn");
+  if(gb){ var showG=!!(opts&&opts.google); gb.hidden=!showG; gb.style.display=showG?"":"none"; }
   openOv("overlayRegClosedModal");
 }
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
@@ -388,8 +393,20 @@ async function cloudLogin(email,pass){
     backendOk=true; await applyAuthResult(r); toast("Logged in as "+email,"ok");
   }catch(e){ toast((e&&e.message)||"Login failed","err"); }
 }
-async function cloudGoogle(){
+function cloudGoogleProceed(){
   window.location.href=apiBase()+"/api/auth/google?origin="+encodeURIComponent(window.location.origin+window.location.pathname);
+}
+async function cloudGoogle(){
+  /* Google pre-check (v1.13.2): if registration is full/closed, show the
+     Registration Currently Closed dialog first (with a Continue with Google
+     button). Existing accounts and the developer account can still sign in —
+     the server makes the final call on return, and brand-new accounts are
+     redirected back with the closed message (dialog again). If the health
+     check itself fails, proceed and let the server decide. */
+  try{
+    if(backendOk){ var h=await apiFetch("/api/health"); if(h&&h.registerOpen===false){ showRegClosedDialog(typeof h.limit==="number"?h.limit:undefined,{google:true}); return; } }
+  }catch(e){}
+  cloudGoogleProceed();
 }
 async function cloudLogout(){
   if(hbTimer){ clearInterval(hbTimer); hbTimer=null; }
@@ -1783,6 +1800,7 @@ function bind(){
   $("nicknameInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); saveCashierNickname(); } });
   var rcOk=$("regClosedOkBtn"); if(rcOk) rcOk.onclick=function(){ closeOv("overlayRegClosedModal"); };
   var rcX=$("regClosedXBtn"); if(rcX) rcX.onclick=function(){ closeOv("overlayRegClosedModal"); };
+  var rcG=$("regClosedGoogleBtn"); if(rcG) rcG.onclick=function(){ rcG.hidden=true; rcG.style.display="none"; closeOv("overlayRegClosedModal"); cloudGoogleProceed(); };
   // modal closes
   $$("[data-close]").forEach(function(b){ b.onclick=function(){ closeOv(b.getAttribute("data-close")); }; });
   // global USB-wedge: fast digits + Enter anywhere routes through the scan pipeline
