@@ -82,3 +82,7 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.4.3 note (Worker build fix)
 - Fixed `_lib.js` import paths in `functions/api/**` (one extra `../` broke `wrangler deploy` bundling with 8 resolve errors; the Vercel frontend was unaffected).
 - Before pushing: create the R2 bucket `product-images` (dashboard -> R2) and set the Worker secret `AUTH_SECRET` (Worker -> Settings -> Variables and Secrets). The same GitHub push then deploys both Vercel (frontend) and the Cloudflare Worker (backend).
+
+
+## v1.4.4 note (Google OAuth branding URLs)
+- New root pages `terms.html` and `privacy.html` (sources in `src/`). After deploying, set Google Auth Platform -> Branding -> App domain: Homepage `https://dnsft-pos-system.vercel.app/`, Privacy policy `https://dnsft-pos-system.vercel.app/privacy.html`, Terms of service `https://dnsft-pos-system.vercel.app/terms.html`, then Audience -> Publish app so any Google account can sign in (no test users).

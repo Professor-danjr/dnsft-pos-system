@@ -51,6 +51,9 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.4.4** — Added public `terms.html` and `privacy.html` pages (required for Google
+  OAuth Branding/publishing: Terms of Service + Privacy Policy URLs). No app behaviour
+  change; point Google Auth Platform Branding → App domain at the Vercel URLs.
 - **v1.4.3** — Fix Cloudflare Worker build failure: handlers in `functions/api/**`
   imported `_lib.js` with one extra `../`, so Wrangler/esbuild could not resolve the
   module (8 errors) and the Worker never deployed (Vercel frontend updated fine).
