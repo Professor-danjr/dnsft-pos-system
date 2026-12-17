@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.4.2"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.4.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -172,9 +172,6 @@ async function migratePhotosToCloud(){
 /* seed catalogue (store defaults for fresh devices) */
 var SEED_PHOTOS={};
 function seedProducts(){
-  var P=function(id,sku,name,cat,price,cost,stock,unit,low,emoji,badgeText,badgeColor){
-    return {id:id,sku:String(sku),name:name,cat:cat,price:price,cost:cost,stock:stock,unit:unit,low:low,emoji:emoji,photo:SEED_PHOTOS[String(sku)]||null,badgeText:badgeText||"",badgeColor:badgeColor||"#ec4899"};
-  };
   return [];
 }
 

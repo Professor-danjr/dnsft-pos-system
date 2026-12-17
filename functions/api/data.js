@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, getAuthUser, kvMissing, secretMissing } from "../../_lib.js";
+import { kv, json, onRequestOptions, getAuthUser, kvMissing, secretMissing } from "../_lib.js";
 
 export { onRequestOptions };
 

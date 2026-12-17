@@ -77,3 +77,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 - I-test ang Barcode Device Scanner (USB) at Camera Scanner (HTTPS required).
 - Mag-Backup sa lumang Perchance version (Settings > Backup data), tapos Restore sa bagong domain kung gusto mong dalhin ang data.
 - Press **Save** sa Perchance editor kung may babaguhin pa sa generator side.
+
+
+## v1.4.3 note (Worker build fix)
+- Fixed `_lib.js` import paths in `functions/api/**` (one extra `../` broke `wrangler deploy` bundling with 8 resolve errors; the Vercel frontend was unaffected).
+- Before pushing: create the R2 bucket `product-images` (dashboard -> R2) and set the Worker secret `AUTH_SECRET` (Worker -> Settings -> Variables and Secrets). The same GitHub push then deploys both Vercel (frontend) and the Cloudflare Worker (backend).

@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, randomHex, kvMissing } from "../../../_lib.js";
+import { kv, json, onRequestOptions, randomHex, kvMissing } from "../../_lib.js";
 
 export { onRequestOptions };
 

@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, normalizeEmail, randomHex, hashPassword, countUsers, tokenForUser, USER_LIMIT, kvMissing, secretMissing } from "../../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, randomHex, hashPassword, countUsers, tokenForUser, USER_LIMIT, kvMissing, secretMissing } from "../../_lib.js";
 
 export { onRequestOptions };
 

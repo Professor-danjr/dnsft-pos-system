@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, countUsers, USER_LIMIT, kvMissing } from "../../_lib.js";
+import { kv, json, onRequestOptions, countUsers, USER_LIMIT, kvMissing } from "../_lib.js";
 
 export { onRequestOptions };
 

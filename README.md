@@ -1,5 +1,3 @@
-> **Deployed build:** starts with an EMPTY catalogue (no demo products) — add your products in Inventory, and set your store name in Settings.
-
 # Resto Bar (POS-SYSTEM) — project notes
 
 ## What this is
@@ -53,6 +51,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.4.3** — Fix Cloudflare Worker build failure: handlers in `functions/api/**`
+  imported `_lib.js` with one extra `../`, so Wrangler/esbuild could not resolve the
+  module (8 errors) and the Worker never deployed (Vercel frontend updated fine).
+  Import paths corrected; bundled with esbuild and handler-tested end-to-end
+  (health/register/login/data/upload/img) before release.
 - **v1.4.2** — Cloudflare **Worker** deployment support: repo-root `worker.js`
   routes `/api/*` to the same handlers (storage via R2 adapter), `wrangler.jsonc`
   binds R2 `POS_IMAGES`; baked API base now the `workers.dev` origin. Fixes the
