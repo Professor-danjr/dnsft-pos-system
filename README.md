@@ -51,6 +51,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.7** — Banner ad re-added alone in the top slot (320×50 Adsterra
+  iframe code, same key as v1.7.2). Social Bar stays removed. Context:
+  v1.7.6 (zero ad scripts) restored the site on the owner's phone; this
+  retest isolates whether the banner loader alone is safe on the live
+  domain in desktop view. If the page blanks again, remove the banner too.
 - **v1.7.6** — Diagnosis build: banner ad script also removed from the top
   slot (slot kept, hidden while empty). Live v1.7.5 (Social Bar removed,
   banner kept) still showed a blank content area on the owner's Android
