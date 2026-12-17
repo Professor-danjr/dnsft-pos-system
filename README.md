@@ -51,6 +51,14 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.8.0** — Social Bar retest, isolated the same way as the banner
+  (v1.7.9, which works live): the Social Bar script runs inside a sandboxed
+  srcdoc iframe in a fixed bottom strip (86px, pointer-events off until the
+  widget actually injects; container auto-hides after 12s if nothing loads).
+  The loader never enters the parent page, so it cannot blank the POS.
+  Preview note: Social Bar does not serve on the Perchance origin (renders
+  nothing there, before and after), so the real test is the live phone.
+  Rollback = delete the `#adsterraSocialCtn` block. Banner (top) unchanged.
 - **v1.7.9** — Careful Adsterra retest (user-approved): banner code now runs
   inside a **sandboxed srcdoc iframe** (320×50, `allow-scripts allow-popups
   allow-same-origin`, srcdoc set via JS) in the top slot, so the loader can
