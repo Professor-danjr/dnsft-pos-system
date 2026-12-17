@@ -36,7 +36,7 @@
 <script src="vendor/html5-qrcode.min.js"></script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.4.4</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.5.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -391,12 +391,12 @@
       </div>
       <div class="mut small" style="margin-top:8px">Products, sales, settings and product photos are stored in your account’s cloud storage and sync across devices where you are logged in.</div>
     </div>
-    <details style="margin-top:14px"><summary class="small" style="font-weight:800;cursor:pointer">Backend configuration (admin)</summary>
+    <details id="accDevSection" style="margin-top:14px" hidden><summary class="small" style="font-weight:800;cursor:pointer">Backend configuration (admin)</summary>
       <div class="formGrid" style="margin-top:8px">
-        <label class="f full">Backend API URL (Cloudflare Pages origin)<input id="accCfgUrlInput" placeholder="Leave blank when hosted on Cloudflare Pages"></label>
+        <label class="f full">Backend API URL<input id="accCfgUrlInput" placeholder="Built-in default is used when blank"></label>
       </div>
-      <div class="row" style="margin-top:8px"><button class="btn ghost" id="accSaveCfgBtn" type="button">Save backend API URL on this device</button></div>
-      <div class="mut small" style="margin-top:6px">Leave blank if this site is served by Cloudflare Pages (same-origin /api). Only set this when the frontend is hosted elsewhere (e.g. Vercel) — then enter your Cloudflare Pages address, e.g. https://dnsft-pos-system.pages.dev</div>
+      <div class="row" style="margin-top:8px"><button class="btn ghost" id="accSaveCfgBtn" type="button">Save backend API URL on this device</button><button class="btn ghost" id="accDevHideBtn" type="button">Hide developer tools</button></div>
+      <div class="mut small" style="margin-top:6px">Developer only — this device only. The default backend is built into the app (Cloudflare Worker); leave unchanged unless testing another backend origin.</div>
     </details>
   </div>
   <div class="modal-f"><button class="btn ghost" data-close="overlayAccountModal">Close</button></div>

@@ -86,3 +86,9 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 
 ## v1.4.4 note (Google OAuth branding URLs)
 - New root pages `terms.html` and `privacy.html` (sources in `src/`). After deploying, set Google Auth Platform -> Branding -> App domain: Homepage `https://dnsft-pos-system.vercel.app/`, Privacy policy `https://dnsft-pos-system.vercel.app/privacy.html`, Terms of service `https://dnsft-pos-system.vercel.app/terms.html`, then Audience -> Publish app so any Google account can sign in (no test users).
+
+
+## v1.5.0 note (login required for products)
+- Managing products (Add/Edit/Delete, CSV import, Reset catalogue) now requires a signed-in account; signed-out taps show a login prompt and open the account modal. Selling/checkout stays available without login. A valid session token is sufficient, so product management also works offline after signing in.
+
+- Developer tools note (same v1.5.0 build): the Backend configuration (admin) section is hidden from regular users in the account modal. On the developer's own device, open the developer link `https://dnsft-pos-system.vercel.app/?dev=1` once (or tap the header version 5 times) to reveal it; use Hide developer tools to lock it again. The flag is per-device localStorage (`fm_dev_v1`).
