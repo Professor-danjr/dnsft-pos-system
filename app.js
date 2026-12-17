@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.13.3"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.13.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -206,6 +206,16 @@ function showRegClosedDialog(limit,opts){
   if(gh){ var showGh=!!(opts&&opts.google); gh.hidden=!showGh; gh.style.display=showGh?"":"none"; }
   openOv("overlayRegClosedModal");
 }
+function fetchHealthQuick(){
+  /* Health fetch with a 3s ceiling for the registration pre-checks: on a slow
+     or stalled network the check must never hang the button silently — callers
+     treat null as "unknown, let the server decide" (v1.13.4 fix: a click that
+     appeared to do nothing on mobile while /api/health was slow to answer). */
+  return Promise.race([
+    apiFetch("/api/health"),
+    new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("health timeout")); },3000); })
+  ]).catch(function(){ return null; });
+}
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
 function isAdminAccount(){
   if(cloudUser&&cloudUser.admin) return true;
@@ -383,7 +393,7 @@ async function applyAuthResult(r){
 async function cloudSignUp(email,pass){
   if(!email||!pass||pass.length<6){ toast("Enter email and a password of at least 6 characters","err"); return; }
   try{
-    if(backendOk){ var h=await apiFetch("/api/health"); if(h&&h.registerOpen===false){ var lim=(h&&typeof h.limit==="number")?h.limit:PILOT_USER_LIMIT; syncAccountUI("Registration is currently closed."); showRegClosedDialog(lim); return; } }
+    if(backendOk){ var h=await fetchHealthQuick(); if(h&&h.registerOpen===false){ var lim=(h&&typeof h.limit==="number")?h.limit:PILOT_USER_LIMIT; syncAccountUI("Registration is currently closed."); showRegClosedDialog(lim); return; } }
     var r=await apiFetch("/api/auth/register",{method:"POST",body:{email:email,password:pass}});
     backendOk=true; await applyAuthResult(r); toast("Welcome! Account created and signed in","ok");
   }catch(e){ if(isRegistrationClosedError(e)){ showRegClosedDialog(regClosedLimitFromText(e&&e.message)); return; } toast((e&&e.message)||"Register failed","err"); }
@@ -403,11 +413,19 @@ async function cloudGoogle(){
      Registration Currently Closed dialog first (with a Continue with Google
      button). Existing accounts and the developer account can still sign in —
      the server makes the final call on return, and brand-new accounts are
-     redirected back with the closed message (dialog again). If the health
-     check itself fails, proceed and let the server decide. */
+     redirected back with the closed message (dialog again). The check has a
+     3s ceiling (fetchHealthQuick): on timeout/failure we proceed straight to
+     Google and let the server decide — a click must never hang silently.
+     The button dims while checking so the tap visibly registers. */
+  var gb=$("accGoogleBtn");
   try{
-    if(backendOk){ var h=await apiFetch("/api/health"); if(h&&h.registerOpen===false){ showRegClosedDialog(typeof h.limit==="number"?h.limit:undefined,{google:true}); return; } }
-  }catch(e){}
+    if(backendOk){
+      if(gb){ gb.disabled=true; gb.style.opacity="0.55"; }
+      var h=await fetchHealthQuick();
+      if(gb){ gb.disabled=false; gb.style.opacity=""; }
+      if(h&&h.registerOpen===false){ showRegClosedDialog(typeof h.limit==="number"?h.limit:undefined,{google:true}); return; }
+    }
+  }catch(e){ if(gb){ gb.disabled=false; gb.style.opacity=""; } }
   cloudGoogleProceed();
 }
 async function cloudLogout(){

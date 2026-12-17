@@ -51,6 +51,15 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.13.4** — Google/Register pre-checks get a **3-second ceiling**
+  (`fetchHealthQuick()`): if `/api/health` is slow or stalls
+  (e.g. mobile network), the check times out and the flow
+  proceeds — Google redirects straight to sign-in (server
+  decides), Register posts to the server (server gate decides).
+  Previously the click awaited health with no timeout, so on a
+  slow connection it appeared to do nothing. The Google button
+  also dims while checking so the tap visibly registers.
+  Quick closed-health answers still show the dialog as before.
 - **v1.13.3** — Clarity fix for the Google-variant registration
   dialog: when it is shown from the Google button it now also
   shows the hint “If you already have an account, please tap

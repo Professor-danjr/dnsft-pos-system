@@ -349,3 +349,15 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   have an account, please tap Continue with Google below to
   sign in. Only new registrations are closed.' (hidden on the
   email path). Frontend-only; no new files. Commit: v1.13.3.
+
+
+## v1.13.4 (patch) — Google/Register pre-check timeout (no more silent hang)
+- Owner: clicking Sign in with Google did nothing at all.
+  Cause: the v1.13.2 pre-check awaited /api/health with no
+  timeout — on a slow mobile connection the click hung
+  silently (no dialog, no redirect).
+- fetchHealthQuick() races health against a 3s timer: timeout
+  or failure => proceed (Google redirect / Register POST) and
+  the server decides. Fast closed answers still show the
+  dialog. Google button dims while checking. Frontend-only;
+  no new files. Commit message: v1.13.4.
