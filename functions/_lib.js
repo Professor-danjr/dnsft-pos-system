@@ -145,6 +145,7 @@ export async function getAuthUser(request, env) {
   if (!m) return null;
   const payload = await verifyToken(env.AUTH_SECRET, m[1].trim());
   if (!payload || !payload.sub) return null;
+  try { var st = kv(env); if (st) await st.put("seen:" + payload.sub, String(Date.now())); } catch (e) {}
   return { id: payload.sub, email: payload.email || "" };
 }
 

@@ -12,6 +12,7 @@ import { onRequestGet as googleCallbackGet } from "./functions/api/auth/google/c
 import { onRequestGet as dataGet, onRequestPut as dataPut } from "./functions/api/data.js";
 import { onRequestPost as uploadPost } from "./functions/api/upload.js";
 import { onRequestGet as imgGet } from "./functions/api/img.js";
+import { onRequestGet as adminUsersGet } from "./functions/api/admin/users.js";
 
 export default {
   async fetch(request, env, ctx) {
@@ -31,6 +32,7 @@ export default {
         if (p === "/api/data" && request.method === "PUT") return await dataPut(C);
         if (p === "/api/upload" && request.method === "POST") return await uploadPost(C);
         if (p === "/api/img" && request.method === "GET") return await imgGet(C);
+        if (p === "/api/admin/users" && request.method === "GET") return await adminUsersGet(C);
       } catch (e) {
         return json({ error: "Server error: " + (e && e.message ? e.message : "unknown") }, 500);
       }

@@ -63,6 +63,7 @@ export async function onRequestGet(context) {
       await kv(env).put("user:" + email, JSON.stringify(user));
     }
     await kv(env).put("userid:" + user.id, email);
+    try { await kv(env).put("seen:" + user.id, String(Date.now())); } catch (e) {}
 
     const token = await tokenForUser(env.AUTH_SECRET, user);
     return Response.redirect(origin + "/#cloudtoken=" + token, 302);

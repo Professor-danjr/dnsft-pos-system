@@ -120,6 +120,7 @@ async function applyAuthResult(r){
   if(r&&r.token) setCloudToken(r.token);
   if(r&&r.user){ cloudUser=r.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(r.user)); }catch(e){} }
   syncAccountUI();
+  startHeartbeat();
   if(cloudUser) await pullCloud(false);
 }
 async function cloudSignUp(email,pass){
@@ -141,6 +142,7 @@ async function cloudGoogle(){
   window.location.href=apiBase()+"/api/auth/google?origin="+encodeURIComponent(window.location.origin+window.location.pathname);
 }
 async function cloudLogout(){
+  if(hbTimer){ clearInterval(hbTimer); hbTimer=null; }
   setCloudToken(""); cloudUser=null;
   try{ localStorage.removeItem("fm_clouduser_v1"); }catch(e){}
   syncAccountUI(); toast("Logged out — local data stays on this device","ok");
@@ -156,7 +158,7 @@ async function initCloudAuth(){
   syncAccountUI();
   if(!backendOk) return;
   if(cloudToken()){
-    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; syncAccountUI(); await pullCloud(false); }
+    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; syncAccountUI(); startHeartbeat(); await pullCloud(false); }
     catch(e){ setCloudToken(""); cloudUser=null; syncAccountUI(); }
   }
 }
@@ -180,6 +182,36 @@ async function migratePhotosToCloud(){
   var n=0;
   for(var i=0;i<state.products.length;i++){ var p=state.products[i]; if(p.photo&&String(p.photo).indexOf("data:")===0){ p.photo=await uploadProductPhoto(p.photo); n++; } }
   saveAll(); renderAll(); toast("Migrated "+n+" photo(s) to cloud storage","ok"); syncAccountUI("Photos migrated to cloud: "+n);
+}
+/* Presence heartbeat: while signed in, ping /api/auth/me every minute so the
+   server records last-seen (shown as online / "N min ago" in developer tools). */
+var hbTimer=null;
+function startHeartbeat(){
+  if(hbTimer) return;
+  hbTimer=setInterval(function(){ if(cloudToken()){ apiFetch("/api/auth/me").catch(function(){}); } },60000);
+}
+function fmtAgo(ts,online){
+  if(!ts) return "never seen";
+  if(online) return "🟢 online now";
+  var s=Math.max(0,Math.floor((Date.now()-ts)/1000));
+  if(s<90) return "🟢 online now";
+  var m=Math.floor(s/60); if(m<60) return m+" min ago";
+  var h=Math.floor(m/60); if(h<24) return h+" h ago";
+  return Math.floor(h/24)+" d ago";
+}
+async function loadDevUsers(){
+  var el=$("accDevUsersEl"); if(!el) return;
+  if(!isLoggedIn()){ el.innerHTML='<span class="mut">Log in first with the developer/owner account.</span>'; return; }
+  el.innerHTML='<span class="mut">Loading…</span>';
+  try{
+    var r=await apiFetch("/api/admin/users");
+    var list=(r&&r.users)||[];
+    if(!list.length){ el.innerHTML='<span class="mut">No registered users yet.</span>'; return; }
+    el.innerHTML=list.map(function(u){
+      var when=u.createdAt?(" • joined "+String(u.createdAt).slice(0,10)):"";
+      return '<div style="padding:4px 0;border-bottom:1px solid #f0f2f5"><b>'+esc(u.email||"?")+'</b> <span class="mut">('+esc(u.provider||"email")+')</span><br><span class="mut">'+fmtAgo(u.lastSeen,u.online)+when+"</span></div>";
+    }).join("");
+  }catch(e){ el.innerHTML='<span style="color:#b91c1c">⚠ '+esc((e&&e.message)||"Failed to load")+"</span>"; }
 }
 
 /* seed catalogue (store defaults for fresh devices) */
@@ -1336,7 +1368,8 @@ function bind(){
   try{ if(new URLSearchParams(location.search).get("dev")==="1") setDevMode(true); }catch(e){}
   applyDevMode();
   var devHideBtn=$("accDevHideBtn"); if(devHideBtn) devHideBtn.onclick=function(){ setDevMode(false); toast("Developer tools hidden","ok"); };
-  var verEl=$("appVersionEl"); if(verEl){ var verTaps=[]; verEl.style.cursor="pointer"; verEl.addEventListener("click",function(){ var now=Date.now(); verTaps=verTaps.filter(function(t){ return now-t<3000; }); verTaps.push(now); if(verTaps.length>=5){ verTaps=[]; setDevMode(true); toast("Developer tools enabled","ok"); syncAccountUI(); openOv("overlayAccountModal"); } }); }
+  var devUsersBtn=$("accDevUsersBtn"); if(devUsersBtn) devUsersBtn.onclick=function(){ loadDevUsers(); };
+  var verEl=$("appVersionEl"); if(verEl){ var verTaps=[]; verEl.style.cursor="pointer"; verEl.addEventListener("click",function(){ var now=Date.now(); verTaps=verTaps.filter(function(t){ return now-t<3000; }); verTaps.push(now); if(verTaps.length>=5){ verTaps=[]; setDevMode(true); toast("Developer tools enabled","ok"); syncAccountUI(); openOv("overlayAccountModal"); loadDevUsers(); } }); }
   $("accLoginBtn").onclick=function(){ cloudLogin($("accEmailInput").value.trim(),$("accPassInput").value); };
   $("accRegisterBtn").onclick=function(){ cloudSignUp($("accEmailInput").value.trim(),$("accPassInput").value); };
   $("accGoogleBtn").onclick=function(){ cloudGoogle(); };

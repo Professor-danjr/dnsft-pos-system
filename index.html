@@ -397,6 +397,12 @@
       </div>
       <div class="row" style="margin-top:8px"><button class="btn ghost" id="accSaveCfgBtn" type="button">Save backend API URL on this device</button><button class="btn ghost" id="accDevHideBtn" type="button">Hide developer tools</button></div>
       <div class="mut small" style="margin-top:6px">Developer only — this device only. The default backend is built into the app (Cloudflare Worker); leave unchanged unless testing another backend origin.</div>
+      <div style="margin-top:12px;border-top:1px solid #e5e7eb;padding-top:10px">
+        <div class="small" style="font-weight:800">Registered users (developer)</div>
+        <div class="mut small" style="margin:4px 0 8px">Online status updates while a user has the app open and signed in (heartbeat every minute). Only the developer/owner account (ADMIN_EMAIL) can load this list.</div>
+        <button class="btn ghost" id="accDevUsersBtn" type="button">⟳ Refresh user list</button>
+        <div id="accDevUsersEl" class="small" style="margin-top:8px"><span class="mut">Not loaded yet — tap Refresh user list.</span></div>
+      </div>
     </details>
   </div>
   <div class="modal-f"><button class="btn ghost" data-close="overlayAccountModal">Close</button></div>

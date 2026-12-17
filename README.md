@@ -56,7 +56,10 @@ Full grocery point-of-sale generator:
   modal). Selling/checkout is unchanged; once signed in, managing products also
   works offline (local save + cloud sync when online). Developer-only backend
   configuration is hidden from the account modal; enable it on a device with the
-  developer link `?dev=1` or by tapping the header version 5 times.
+  developer link `?dev=1` or by tapping the header version 5 times. The developer
+  section also lists registered users with online/last-seen status (owner account
+  only, gated server-side by the `ADMIN_EMAIL` env; presence updates via a
+  once-a-minute heartbeat while signed in).
 - **v1.4.4** — Added public `terms.html` and `privacy.html` pages (required for Google
   OAuth Branding/publishing: Terms of Service + Privacy Policy URLs). No app behaviour
   change; point Google Auth Platform Branding → App domain at the Vercel URLs.
