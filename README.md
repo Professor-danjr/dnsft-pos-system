@@ -51,6 +51,11 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.1** — Adsterra ad slot below the header: empty `#adsterraTopCtn`
+  container inserted between the topbar and the main wrap in `index.html`
+  (hidden while empty via `.adsterra-top:empty{display:none}`; centered,
+  responsive iframe/img). Paste the Adsterra banner code inside that div
+  (marked with an HTML comment) to show ads.
 - **v1.7.0** — DANSOFT splash screen on load (user-provided `DNSFT_01_.html`):
   animated mascot + DANSOFT wordmark, rising orbs, caption, tap-to-skip,
   auto-hides after 3.2s (7s safety fallback if app JS fails). CSS scoped

@@ -118,3 +118,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.0 note
 - DANSOFT splash screen on load (from user-provided splash HTML): animated mascot + wordmark, orbs, tap-to-skip, auto-hide 3.2s.
 - IMPORTANT: new file `splash-logo.png` (repo root) — make sure it is added/committed in MGit together with `index.html`, `app.js`, `styles.css`, `README.md` (modified). Commit message: `v1.7.0`.
+
+
+## v1.7.1 note
+- Adsterra ad slot below the header: paste the Adsterra banner code (container div + invoke script from Adsterra dashboard) INSIDE `<div id="adsterraTopCtn" class="adsterra-top">...</div>` in `index.html` (marked by HTML comments). While empty it is hidden (no gap). To show ads on the Perchance copy too, paste the same code in the Perchance editor's index.html at the same spot.
+- No new files in this release (modified: `app.js`, `index.html`, `styles.css`, `README.md`). Commit message: `v1.7.1`.
