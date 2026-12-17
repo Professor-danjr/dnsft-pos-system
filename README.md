@@ -51,6 +51,10 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.5** — Removed the Adsterra Social Bar script: on the owner's phone
+  (Vercel domain) its injected widget/styles blanked the POS content area
+  (header visible, page white below) right after it was added. The 320×50
+  banner in the top slot (v1.7.2) is unchanged and stays.
 - **v1.7.4** — Desktop is the default view again: one-time migration resets
   any device stuck on an old stored mobile/auto preference
   (`fm_viewmode_default_v2`) back to desktop mode. Explicit choices in

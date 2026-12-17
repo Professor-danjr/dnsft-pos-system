@@ -138,3 +138,8 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.4 note
 - Desktop is the default view again: one-time migration (fm_viewmode_default_v2) resets devices stuck on an old stored mobile/auto preference back to desktop. Explicit Settings/?view= choices afterwards still persist.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.4`.
+
+
+## v1.7.5 note
+- REMOVED the Adsterra Social Bar script: on the live Vercel site (phone) its injected widget/styles blanked the POS content (header visible, white page below). The 320x50 banner in the top slot remains and works.
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.5`.
