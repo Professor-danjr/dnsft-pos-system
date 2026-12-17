@@ -51,6 +51,18 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.7.9** — Careful Adsterra retest (user-approved): banner code now runs
+  inside a **sandboxed srcdoc iframe** (320×50, `allow-scripts allow-popups
+  allow-same-origin`, srcdoc set via JS) in the top slot, so the loader can
+  only affect its own iframe document — never the POS DOM. Raw Adsterra
+  scripts are still never placed in the parent page. If the live phone
+  blanks again, rollback = empty the slot (v1.7.10). Social Bar stays out.
+- **v1.7.8** — Banner ad script removed permanently: A/B confirmed — v1.7.6
+  (no ad scripts) worked on the owner's phone; v1.7.7 (banner only) blanked
+  the content again. The Adsterra loader (bauval.org/22) evidently mounts an
+  overlay/styles into the page on the live domain in desktop view. Top slot
+  kept (hidden while empty) for a possible future isolated-iframe test;
+  no Adsterra scripts ship anymore.
 - **v1.7.7** — Banner ad re-added alone in the top slot (320×50 Adsterra
   iframe code, same key as v1.7.2). Social Bar stays removed. Context:
   v1.7.6 (zero ad scripts) restored the site on the owner's phone; this

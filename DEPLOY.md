@@ -153,3 +153,14 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
 ## v1.7.7 note
 - Banner ad re-added ALONE in the top slot (320x50, same key as v1.7.2); Social Bar stays removed. v1.7.6 (no ad scripts) restored the site on the owner's phone. After pushing v1.7.7, check the Vercel URL on the phone immediately: POS visible + ad under header = banner is safe; blank page again = banner loader is the culprit on the live domain in desktop view — remove it permanently next patch.
 - No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.7`.
+
+
+## v1.7.8 note
+- Adsterra banner script REMOVED permanently. A/B proof: v1.7.6 (no ad scripts) worked on owner's Android phone; v1.7.7 (banner only) blanked the content again (header visible, white page). The bauval.org/22 loader mounts overlay/styles into the page on the live domain in desktop view — incompatible with this POS layout. No Adsterra scripts ship in v1.7.8; top slot kept hidden/empty for a possible future sandboxed-iframe test (only if requested).
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.8`.
+
+
+## v1.7.9 note
+- Careful Adsterra retest (user-approved "subukan natin iyon ng maingat"): raw bauval loaders blanked the live page (v1.7.2/v1.7.5/v1.7.7; v1.7.6 zero-ads worked). v1.7.9 runs the 320x50 banner code ONLY inside a sandboxed srcdoc iframe in #adsterraTopCtn (sandbox="allow-scripts allow-popups allow-same-origin", srcdoc set by a tiny inline script). The loader can only affect its own iframe document. Preview-verified: nested ad iframe + creative (img/link) load inside the frame; parent POS intact; no bauval script tags in the parent document. Social Bar stays permanently out.
+- LIVE TEST after deploy: open the Vercel URL on the phone. POS visible + ad under header = success (this banner format earns per CLICK). Blank white again = screenshot + report; rollback in v1.7.10 = empty the slot (remove iframe+script, keep the div).
+- No new files in this release (modified: `app.js`, `index.html`, `README.md`). Commit message: `v1.7.9`.
