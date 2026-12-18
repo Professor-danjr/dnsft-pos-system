@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.18.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.19.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -563,7 +563,7 @@ function defaultSettings(){
     phone:"(02) 8123-4567",
     taxRate:0, currency:"₱", // 0 = tax OFF by default (set a rate in Settings to enable)
     footer:"Thank you for shopping with us!\nNo refund without receipt • 7 days",
-    cashiers:["Cashier"], cashier:"Cashier", cashierNickname:"", voidPin:""
+    cashiers:["Cashier"], cashier:"Cashier", cashierNickname:"", voidPin:"", qrImage:""
   };
 }
 
@@ -684,6 +684,39 @@ function fileToPhotoDataURL(file, cb){
   };
   rd.onerror=function(){ toast("Could not read that image","err"); cb(null); };
   rd.readAsDataURL(file);
+}
+/* QR PH payment image: kept sharp (up to 1000px, PNG stays PNG) so customer
+   wallet apps can scan it; uploaded to cloud storage when signed in. */
+function fileToQrImageDataURL(file, cb){
+  if(!file||!file.type||file.type.indexOf("image/")!==0){ toast("Please choose an image file","err"); cb(null); return; }
+  var rd=new FileReader();
+  rd.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      try{
+        var max=1000, w=img.width, h=img.height, s=Math.min(1,max/Math.max(w,h));
+        w=Math.max(1,Math.round(w*s)); h=Math.max(1,Math.round(h*s));
+        var c=document.createElement("canvas"); c.width=w; c.height=h;
+        var ctx=c.getContext("2d"); ctx.fillStyle="#ffffff"; ctx.fillRect(0,0,w,h); ctx.drawImage(img,0,0,w,h);
+        cb(file.type.indexOf("png")>=0?c.toDataURL("image/png"):c.toDataURL("image/jpeg",0.92));
+      }catch(e){ toast("Could not read that image","err"); cb(null); }
+    };
+    img.onerror=function(){ toast("Could not read that image","err"); cb(null); };
+    img.src=rd.result;
+  };
+  rd.onerror=function(){ toast("Could not read that image","err"); cb(null); };
+  rd.readAsDataURL(file);
+}
+function processQrFile(file, done){
+  fileToQrImageDataURL(file,function(du){
+    if(!du){ done(null); return; }
+    uploadProductPhoto(du).then(function(v){ done(v||du); });
+  });
+}
+var qrDraftValue="", qrDraftDirty=false;
+function syncSettingsQrPreview(){
+  var im=$("sQrImgEl"); if(!im) return;
+  if(qrDraftValue){ im.src=qrDraftValue; im.style.display="block"; } else { im.removeAttribute("src"); im.style.display="none"; }
 }
 var pendingPhoto=null;
 function addToCart(sku, qty){
@@ -1441,12 +1474,20 @@ function renderPayDialog(){
 function renderPayQR(t){
   var ref="FM-"+state.seq+"-QR";
   $("payQRRefEl").textContent=ref;
-  var el=$("payQREl"); el.innerHTML="";
-  var payload="MING-QRPH|REF:"+ref+"|AMT:"+t.total.toFixed(2)+"|PHP";
-  try{
-    if(window.QRCode){ new window.QRCode(el,{text:payload,width:180,height:180,correctLevel:window.QRCode.CorrectLevel.M}); return; }
-    throw 0;
-  }catch(e){ el.innerHTML='<div class="mono" style="font-size:15px;font-weight:900;padding:20px">'+esc(ref)+'</div>'; }
+  var el=$("payQREl"); if(el){ el.innerHTML=""; el.hidden=true; } /* generated demo QR retired */
+  var qrImg=(state.settings&&state.settings.qrImage)||"";
+  var imgEl=$("payQRImgEl"), addBox=$("payQRAddBox"), chRow=$("payQRChangeRow"), hint=$("payQRHintEl");
+  if(qrImg){
+    if(imgEl){ imgEl.src=qrImg; imgEl.hidden=false; }
+    if(addBox) addBox.hidden=true;
+    if(chRow) chRow.hidden=false;
+    if(hint) hint.textContent="Customer scans this QR with any QRPh / bank / e-wallet app, then tap Confirm.";
+  } else {
+    if(imgEl){ imgEl.removeAttribute("src"); imgEl.hidden=true; }
+    if(addBox) addBox.hidden=false;
+    if(chRow) chRow.hidden=true;
+    if(hint) hint.textContent="Add your QR PH / GCash / bank QR image so customers can scan it here.";
+  }
 }
 function scanGoPay(){
   scanDialogOpen=false; closeOv("overlayScanResultModal"); closeOv("overlayScannerModal");
@@ -1857,7 +1898,7 @@ function bind(){
   $("shiftCloseBtn").onclick=closeShift;
   $("shiftCountInput").oninput=updateShiftDiff;
   // settings
-  $("settingsBtn").onclick=function(){ var s=state.settings; $("sNameInput").value=s.storeName; $("sAddrInput").value=s.address; $("sPhoneInput").value=s.phone; $("sTaxInput").value=s.taxRate; $("sCurrInput").value=s.currency; $("sFooterInput").value=s.footer; $("sCashiersInput").value=(s.cashiers||["Cashier"]).join(", "); $("sNicknameInput").value=s.cashierNickname||""; $("sPinInput").value=s.voidPin||""; syncViewButtons(); openOv("overlaySettingsModal"); };
+  $("settingsBtn").onclick=function(){ var s=state.settings; $("sNameInput").value=s.storeName; $("sAddrInput").value=s.address; $("sPhoneInput").value=s.phone; $("sTaxInput").value=s.taxRate; $("sCurrInput").value=s.currency; $("sFooterInput").value=s.footer; $("sCashiersInput").value=(s.cashiers||["Cashier"]).join(", "); $("sNicknameInput").value=s.cashierNickname||""; $("sPinInput").value=s.voidPin||""; qrDraftValue=s.qrImage||""; qrDraftDirty=false; syncSettingsQrPreview(); syncViewButtons(); openOv("overlaySettingsModal"); };
   $("saveSettingsBtn").onclick=function(){
     if(previewMode){ toast("Preview mode (read-only) — hindi puwedeng mag-save ng settings","err"); return; }
     var cl=String($("sCashiersInput").value||"").split(",").map(function(x){ return x.trim().slice(0,24); }).filter(function(x){ return x; });
@@ -1865,8 +1906,16 @@ function bind(){
     var nickS=String($("sNicknameInput").value||"").trim().slice(0,24);
     if(nickS&&cl.indexOf(nickS)<0) cl.unshift(nickS);
     state.settings={storeName:$("sNameInput").value.trim()||"DANSOFT",address:$("sAddrInput").value.trim(),phone:$("sPhoneInput").value.trim(),taxRate:Math.max(0,Number($("sTaxInput").value)||0),currency:$("sCurrInput").value.trim()||"₱",footer:$("sFooterInput").value,
-      cashiers:cl,cashier:(nickS||(cl.indexOf(state.settings.cashier)>=0?state.settings.cashier:cl[0])),cashierNickname:nickS,voidPin:String($("sPinInput").value||"").replace(/\D/g,"").slice(0,6)};
+      cashiers:cl,cashier:(nickS||(cl.indexOf(state.settings.cashier)>=0?state.settings.cashier:cl[0])),cashierNickname:nickS,voidPin:String($("sPinInput").value||"").replace(/\D/g,"").slice(0,6),qrImage:qrDraftDirty?qrDraftValue:(state.settings.qrImage||"")};
     $("storeNameEl").textContent=state.settings.storeName; saveAll(); closeOv("overlaySettingsModal"); renderAll(); populateCashiers(); toast("Settings saved","ok"); };
+  /* QR PH image: settings draft (upload/remove apply on Save) + payment-dialog quick add */
+  $("sQrUploadBtn").onclick=function(){ if(previewMode){ toast("Preview mode (read-only)","err"); return; } $("sQrFileInput").click(); };
+  $("sQrFileInput").onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return; toast("Processing QR image…"); processQrFile(f,function(v){ if(!v) return; qrDraftValue=v; qrDraftDirty=true; syncSettingsQrPreview(); toast("QR image ready — tap Save","ok"); }); };
+  $("sQrRemoveBtn").onclick=function(){ if(previewMode){ toast("Preview mode (read-only)","err"); return; } qrDraftValue=""; qrDraftDirty=true; syncSettingsQrPreview(); };
+  var pickQrFromPayment=function(){ if(previewMode){ toast("Preview mode (read-only)","err"); return; } $("payQRFileInput").click(); };
+  $("payQRAddBtn").onclick=pickQrFromPayment;
+  $("payQRChangeBtn").onclick=pickQrFromPayment;
+  $("payQRFileInput").onchange=function(e){ var f=e.target.files&&e.target.files[0]; e.target.value=""; if(!f) return; toast("Processing QR image…"); processQrFile(f,function(v){ if(!v) return; state.settings.qrImage=v; saveAll(); renderPayDialog(); toast("QR image saved","ok"); }); };
   $("nicknameSaveBtn").onclick=saveCashierNickname;
   $("nicknameSkipBtn").onclick=function(){ closeOv("overlayNicknameModal"); };
   $("nicknameXBtn").onclick=function(){ closeOv("overlayNicknameModal"); };

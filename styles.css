@@ -70,16 +70,16 @@ button{font-family:inherit}
 .chips{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
 .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700;cursor:pointer}
 .chip.active{background:var(--ink);color:#fff;border-color:var(--ink)}
-.prodGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;max-height:640px;overflow:auto;padding:4px}
+.prodGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;max-height:640px;overflow:auto;padding:4px;align-items:stretch}
 .prod{border:1px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;display:flex;flex-direction:column;overflow:hidden;transition:.12s;position:relative;box-shadow:0 1px 3px rgba(0,0,0,.05)}
 .prod:hover{border-color:var(--green);transform:translateY(-2px);box-shadow:0 8px 20px rgba(236,72,153,.20)}
-.pImg{position:relative;aspect-ratio:1/1;display:grid;place-items:center;font-size:54px;background:linear-gradient(135deg,#fdf2f8,#f9a8d4 150%)}
+.pImg{position:relative;aspect-ratio:1/1;min-height:0;flex:none;display:grid;place-items:center;font-size:54px;background:linear-gradient(135deg,#fdf2f8,#f9a8d4 150%)}
 .pBadge{position:absolute;top:0;right:0;background:#111111;color:#fff;font-size:10.5px;font-weight:800;padding:4px 8px;border-radius:0 0 0 10px;letter-spacing:.3px;text-transform:uppercase}
 .pBadge.new{background:var(--green)}
 .pSoldOut{position:absolute;inset:0;background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-weight:900;font-size:14px;letter-spacing:1px}
 .pBody{padding:8px 9px 9px;display:flex;flex-direction:column;gap:3px;flex:1}
 .pName{font-size:13px;line-height:1.35;height:35px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
-.pRow{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.pRow{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:auto}
 .pPrice{font-weight:900;color:var(--green-d);font-size:16.5px}
 .pUnit{font-size:11px;color:var(--mut)}
 .pMeta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--mut)}
@@ -87,7 +87,7 @@ button{font-family:inherit}
 .pSku{font-size:10px;color:#a3a3a3}
 .pAdd{width:28px;height:28px;flex:none;border-radius:50%;border:0;background:var(--green);color:#fff !important;font-size:18px;font-weight:900;line-height:1;cursor:pointer;box-shadow:0 3px 10px rgba(236,72,153,.45)}
 .pAdd:hover{background:var(--green-d)}
-.phImg{width:100%;height:100%;object-fit:cover}
+.phImg{position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover}
 @media (max-width:560px){
   .prodGrid{grid-template-columns:repeat(2,1fr);gap:8px}
   .pImg{font-size:44px}
@@ -109,6 +109,8 @@ button{font-family:inherit}
 .payOpt{border:2px solid var(--line);border-radius:11px;padding:12px 9px;font-weight:800;cursor:pointer;background:#fff;text-align:center;font-size:14px}
 .payOpt.active{border-color:var(--green);background:var(--green-l);color:var(--green-d)}
 .qrBox{text-align:center;background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:14px}
+.qrAddBox{width:100%;max-width:260px;margin:4px auto;border:2px dashed #cbd5e1;border-radius:12px;background:#fff;color:var(--green-d);font-weight:800;font-size:15px;padding:28px 12px;cursor:pointer}
+.qrAddBox:hover{border-color:var(--green);background:#fdf2f8}
 #payQREl{display:grid;place-items:center;min-height:180px}
 #payQREl img{width:180px !important;height:180px !important}
 .payM{border:2px solid var(--line);border-radius:11px;padding:9px;font-weight:800;cursor:pointer;background:#fff;text-align:center;font-size:13.5px}

@@ -51,6 +51,33 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.19.0** — **Customizable QR PH payment image**
+  (owner request): the generated demo QR is retired. Per
+  account, `settings.qrImage` now drives the QR PH tab of
+  the payment dialog — when no QR image is set up yet
+  (e.g. new users), a dashed **“＋ Add QR Image”** box is
+  shown instead (tap → file picker → saved immediately);
+  when set, the store’s own GCash/bank/QR Ph image is
+  displayed for the customer to scan, with a small
+  “Change QR image” button. The same upload/remove lives
+  in Settings (**QR PH payment image** row, applies on
+  Save). Images are kept sharp (max 1000px, PNG stays
+  PNG, white background) and uploaded to cloud storage
+  when signed in (URL stored in settings; local data URL
+  when offline). The per-sale Ref (`FM-<seq>-QR`) and the
+  Confirm flow are unchanged.
+- **v1.18.1** — POS grid cards now perfectly uniform
+  (owner report: “Magic Sarap hindi pantay ang layout —
+  dapat lahat pantay-pantay pati newly added”): a portrait
+  photo used to stretch its image box taller than
+  neighboring cards (flex item `min-height:auto`). Fixes:
+  `.pImg` gets `min-height:0;flex:none` (aspect-ratio box
+  is now exact), the photo fills it absolutely
+  (`position:absolute;inset:0;object-fit:cover`), the grid
+  stretches row items, and the price row is pinned to the
+  card bottom (`margin-top:auto`) so name/price/meta lines
+  align across every card in a row — for existing and
+  newly added products alike. CSS-only layout fix.
 - **v1.18.0** — Product badge options (owner request):
   the Add/Edit product modal gains a **Badge** select —
   **No badge** / **NEW badge** / **Custom text** (text field

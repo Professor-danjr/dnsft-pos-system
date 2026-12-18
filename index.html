@@ -39,7 +39,7 @@
 <script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.18.0</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.19.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -482,6 +482,7 @@
     <label class="f full">Cashiers (comma-separated)<input id="sCashiersInput" placeholder="e.g. Ana, Ben, Cruz"></label>
     <label class="f full">Cashier nickname (shows on receipts after login)<input id="sNicknameInput" maxlength="24" placeholder="e.g. Danilo"></label>
     <label class="f">Void / refund PIN (optional)<input id="sPinInput" type="password" inputmode="numeric" maxlength="6" placeholder="Empty = no PIN"></label>
+    <div class="f full"><span>QR PH payment image (GCash / bank / QR Ph)</span><div class="row" style="margin-top:6px;align-items:center"><img id="sQrImgEl" alt="QR PH" style="width:84px;height:84px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#fff;display:none"><button class="iconBtn" id="sQrUploadBtn" type="button">⬆ Upload QR image</button><button class="iconBtn" id="sQrRemoveBtn" type="button">Remove</button><input type="file" id="sQrFileInput" accept="image/*" hidden></div><span class="mut" id="sQrHintEl" style="font-weight:600">Shown in the payment dialog when QR PH is selected. Empty = customers see the “+ Add QR Image” box there.</span></div>
     <div class="f full"><span>View mode (this device)</span><div class="row" style="margin-top:6px"><button class="chip" id="viewAutoBtn" type="button">Auto</button><button class="chip" id="viewMobileBtn" type="button">Mobile</button><button class="chip" id="viewDesktopBtn" type="button">Desktop</button></div><span class="mut" style="font-weight:600">Mobile = big single-column layout. Desktop = wide multi-column layout.</span></div>
     <div class="f full row" style="align-items:end">
       <button class="iconBtn" id="exportBackupBtn" type="button">⬇ Backup data</button>
@@ -514,9 +515,15 @@
     </div>
     <div id="payQRBox" hidden>
       <div class="qrBox">
-        <div id="payQREl"></div>
+        <div id="payQREl" hidden></div>
+        <div id="payQRAddBox" hidden>
+          <button type="button" id="payQRAddBtn" class="qrAddBox">＋ Add QR Image</button>
+        </div>
+        <img id="payQRImgEl" alt="QR PH" hidden style="max-width:220px;width:100%;border-radius:8px">
+        <div id="payQRChangeRow" hidden style="margin-top:8px"><button type="button" class="btn ghost" id="payQRChangeBtn" style="padding:4px 10px;font-size:12px">Change QR image</button></div>
+        <input type="file" id="payQRFileInput" accept="image/*" hidden>
         <div class="mono small" style="margin-top:8px">Ref: <b id="payQRRefEl">—</b></div>
-        <div class="mut small" style="margin-top:6px">Customer scans with any QRPh / bank / e-wallet app, then tap Confirm. Demo code — no real money moves.</div>
+        <div class="mut small" id="payQRHintEl" style="margin-top:6px">Customer scans with any QRPh / bank / e-wallet app, then tap Confirm.</div>
       </div>
     </div>
     <div id="payCardBox" hidden>

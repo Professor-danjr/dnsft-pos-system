@@ -477,3 +477,29 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   black (#111827) on light colors, white on dark (POS grid).
 - Frontend-only (index.html + src/app.js). No new/deleted files
   (35 zip files). Commit message: v1.18.0.
+
+## v1.18.1 (fix) — POS product cards now perfectly uniform
+- Owner report: a card (Magic Sarap) was shorter than its row
+  neighbors. Cause: portrait photos stretched the flex image box
+  (min-height:auto) beyond its aspect-ratio height.
+- CSS fixes (src/styles.css): .pImg min-height:0 + flex:none;
+  .phImg absolute inset:0 object-fit:cover; .prodGrid
+  align-items:stretch; .pRow margin-top:auto (price row pinned
+  to card bottom). All cards in a row now share identical image
+  height, card height and price/meta alignment — existing and
+  newly added products alike.
+- CSS-only change. No new/deleted files (35 zip files).
+  Commit message: v1.18.1. After pushing, hard-refresh the phone
+  browser once so the new stylesheet is loaded.
+
+## v1.19.0 (feature) — customizable QR PH payment image per account
+- The generated demo QR is retired. settings.qrImage drives the QR PH
+  tab: no image yet (new users) shows a dashed '+ Add QR Image' box
+  (tap -> picker -> saved immediately); with an image set, the
+  store's own QR is shown with a Change button. Settings gains a
+  QR PH payment image row (upload/remove, applies on Save).
+- Images kept sharp: max 1000px, PNG stays PNG, white background;
+  uploaded to cloud storage when signed in (URL in settings),
+  local data URL when offline. Ref + Confirm flow unchanged.
+- Frontend-only (index.html + src/app.js + src/styles.css).
+  No new/deleted files (35 zip files). Commit message: v1.19.0.
