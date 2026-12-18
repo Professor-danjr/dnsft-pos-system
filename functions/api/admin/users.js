@@ -2,7 +2,7 @@
 // Access: signed-in user whose email matches env ADMIN_EMAIL (owner account).
 // Last-seen is recorded in _lib.getAuthUser (every authenticated request) and
 // at login/register/Google sign-in, under key "seen:<uid>" (epoch ms).
-import { kv, json, onRequestOptions, normalizeEmail, getAuthUser, kvMissing } from "../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, getAuthUser, kvMissing, applyAccessTransition } from "../../_lib.js";
 
 export { onRequestOptions };
 
@@ -29,6 +29,9 @@ export async function onRequestGet(context) {
         const raw = await store.get(k.name);
         if (!raw) continue;
         const u = JSON.parse(raw);
+        /* apply due auto-transitions so the pill shows the true current status
+           (pending --24h--> ended --60min--> revoked; paid never auto-ends) */
+        const eff = await applyAccessTransition(env, u);
         const seenRaw = await store.get("seen:" + u.id);
         const lastSeen = seenRaw ? Number(seenRaw) || null : null;
         /* nickname + store name live in the user's POS settings (data:<uid>) — whitelisted fields only, never credentials */
@@ -49,6 +52,9 @@ export async function onRequestGet(context) {
           online: !!(lastSeen && Date.now() - lastSeen < 90000),
           nickname,
           storeName,
+          access: eff.access,
+          accessAt: eff.accessAt,
+          endedAt: eff.endedAt,
         });
       } catch (e) {}
     }

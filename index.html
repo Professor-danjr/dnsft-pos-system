@@ -39,7 +39,7 @@
 <script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.14.0</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.17.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -551,6 +551,12 @@
 iv>
 
   <div class="modal-f"><button class="btn ghost" id="broadcastBtn2El" hidden>Close</button><button class="btn" id="broadcastBtn1El">OK</button></div>
+</div></div>
+
+<div class="overlay" id="overlayAccessModal"><div class="modal" style="max-width:460px">
+  <div class="modal-h"><b id="accessTitleEl">Notice</b><button class="x" id="accessXBtn">✕</button></div>
+  <div class="modal-b"><div id="accessMessageEl" style="white-space:pre-wrap"></div></div>
+  <div class="modal-f"><button class="btn ghost" id="accessBtn2El" hidden>Close</button><button class="btn" id="accessBtn1El">OK</button></div>
 </div></div>
 <button id="cartBarEl"><span id="cartBarCountEl">0 items</span><b id="cartBarTotalEl">₱0.00</b><span id="cartBarActionEl">View sale →</span></button>
 <div id="toastCtn"></div>

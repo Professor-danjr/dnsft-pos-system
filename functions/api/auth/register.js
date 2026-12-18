@@ -26,11 +26,13 @@ export async function onRequestPost(context) {
     salt,
     provider: "email",
     createdAt: new Date().toISOString(),
+    access: "pending",
+    accessAt: Date.now(),
   };
   await kv(env).put("user:" + email, JSON.stringify(user));
   await kv(env).put("userid:" + user.id, email);
   try { await kv(env).put("seen:" + user.id, String(Date.now())); } catch (e) {}
 
   const token = await tokenForUser(env.AUTH_SECRET, user);
-  return json({ token, user: { id: user.id, email: user.email, admin: isAdminEmail(env, user.email) } }, 201);
+  return json({ token, user: { id: user.id, email: user.email, admin: isAdminEmail(env, user.email), access: user.access || "pending", accessAt: user.accessAt || null } }, 201);
 }

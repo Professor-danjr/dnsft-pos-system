@@ -51,6 +51,59 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.17.0** — Developer → Users now shows a **live
+  HH:MM:SS countdown per account** (owner request): Pending
+  / Testing accounts count down “⏳ Ends in HH:MM:SS” to the
+  24h auto-End, Ended accounts count down “⏳ Revokes in
+  HH:MM:SS” to the 60-minute auto-Revoke, Paid shows “⏳ No
+  expiry”, Revoked shows nothing. A 1-second ticker updates
+  every visible countdown; when one reaches zero the list
+  reloads once so the pill flips to the new status (the
+  server-side lifecycle from v1.16.0 stays authoritative —
+  targets are `accessAt + 24h` and `endedAt + 60min` from
+  `/api/admin/users`). Frontend-only change.
+- **v1.16.0** — **Automatic access lifecycle for non-paid
+  accounts** (owner request: this is now the default): every
+  account starts **Pending / Testing**, and if the developer
+  does **not** mark it **PAID**, it **auto-ends 24 hours**
+  after the pending clock starts (registration/Google
+  sign-up, or when status is set back to pending) and is
+  **auto-revoked (removed) 60 minutes after that end**.
+  Implemented server-side as lazy transitions in
+  `_lib.effectiveAccess` (no cron): the ended moment is
+  pinned to pending-start + 24h, so a user who returns after
+  25h lands directly on Revoked; transitions are applied and
+  persisted on every authenticated read (`/api/auth/me`,
+  login, and each row of the Developer → Users list), so the
+  pills and pop-ups always show the true current status.
+  PAID at any point stops the chain (paid never auto-ends
+  and has no expiry), and all states stay reversible via
+  PAID. A manual **END** also auto-revokes 60 minutes later
+  unless PAID first (`endedAt` stamped by PAID/END/REMOVE).
+  Legacy pre-v1.15.0 accounts (no `access`/`accessAt`) are
+  stamped pending on first post-upgrade read, giving them a
+  full 24h testing window instead of an instant end; the
+  developer/admin account is exempt. Supersedes the
+  unpushed v1.13.5/v1.14.0/v1.15.0 builds (live backend
+  already had the v1.14.0 unlimited registration; the
+  v1.15.0 `user-access` route was not yet live).
+- **v1.15.0** — Developer → Users gains per-account **access
+  control** (owner request): every account carries a server-side
+  `access` status shown as a pill in the Users list — **🧪
+  Pending / Testing** (default for new and existing accounts;
+  full app use), **✅ Paid**, **⏸ Ended**, **🚫 Revoked** —
+  with **PAID / END / REMOVE** buttons per user (owner-only
+  `POST /api/admin/user-access`; REMOVE asks to confirm).
+  On the affected user's next app open (login/register/Google
+  return or reload): `ended` shows a **no-button,
+  non-cancelable** “Subscription Ended” pop-up (pay the
+  developer to restore), `revoked` shows a no-button
+  “Your Account Has Been Revoked” pop-up (reach out to the
+  developer and pay to regain access), and `paid` shows a
+  one-time dismissible “Payment Successfully Received” pop-up.
+  Status is read fresh from `/api/auth/me`; the developer
+  account is never blocked. All three states are reversible
+  any time by clicking PAID.
 - **v1.14.0** — **USER # method REMOVED entirely** (owner
   request after repeated sign-in trouble while the cap sat at
   0): registration is now **unlimited/always open** — no cap,

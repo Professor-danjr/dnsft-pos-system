@@ -53,6 +53,8 @@ export async function onRequestGet(context) {
         googleSub: String(info.sub),
         provider: "google",
         createdAt: new Date().toISOString(),
+        access: "pending",
+        accessAt: Date.now(),
       };
       await kv(env).put("user:" + email, JSON.stringify(user));
     }

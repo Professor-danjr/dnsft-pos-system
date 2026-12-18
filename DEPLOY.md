@@ -390,3 +390,52 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   orphaned config:userlimit value is ignored. 34 zip files.
   Commit message: v1.14.0. After pushing, wait for the
   Cloudflare backend deploy (few minutes), then hard-refresh.
+
+
+## v1.15.0 (feature) — per-user access: Pending/Testing, PAID, END, REMOVE
+- Developer -> Users: each account shows an access pill
+  (Pending/Testing default, Paid, Ended, Revoked) with
+  PAID / END / REMOVE buttons (owner-only POST
+  /api/admin/user-access; NEW FILE user-access.js -
+  add in MGit). Status stored on the user record, read
+  fresh via /api/auth/me.
+- User side: pending = free testing; ended/revoked =
+  non-cancelable NO-button pop-ups (pay the developer /
+  reach out + pay) on next app open; paid = one-time
+  'Payment Successfully Received' pop-up. Developer
+  account never blocked. Commit message: v1.15.0.
+
+## v1.16.0 (feature) — automatic access lifecycle (24h testing -> auto-End -> +60min auto-Revoke)
+- NEW DEFAULT: a non-paid account (Pending/Testing) auto-ends 24 hours
+  after its pending clock starts (registration / Google sign-up / set
+  back to pending) and is auto-revoked 60 minutes after that end,
+  unless the developer marks it PAID (paid never auto-ends, no expiry).
+- Server-side lazy transitions (functions/_lib.js effectiveAccess):
+  endedAt is pinned to pending-start + 24h, so a user returning after
+  25h lands directly on Revoked. Applied + persisted on /api/auth/me,
+  login, and Developer -> Users list rows. Manual END also auto-revokes
+  after 60 min unless PAID (endedAt stamped by user-access.js).
+- Legacy pre-v1.15.0 accounts (no access/accessAt) are stamped pending
+  on first read -> full 24h window, never an instant end. The
+  developer/admin account is exempt.
+- No new/deleted files (35 zip files). Backend files changed:
+  functions/_lib.js, functions/api/admin/users.js,
+  functions/api/admin/user-access.js, functions/api/auth/login.js.
+  NOTE: v1.15.0 user-access.js is included here — if v1.15.0 was never
+  pushed, add/commit it together with this push.
+- Commit message: v1.16.0. After pushing, wait a few minutes for the
+  Cloudflare backend deploy, then open Developer -> Users (pills show
+  the true current status).
+
+## v1.17.0 (feature) — live HH:MM:SS countdown per account in Developer -> Users
+- Pending/Testing accounts show 'Ends in HH:MM:SS' (countdown to the
+  24h auto-End); Ended accounts show 'Revokes in HH:MM:SS' (countdown
+  to the 60-minute auto-Revoke); Paid shows 'No expiry'; Revoked none.
+- Targets come from /api/admin/users: accessAt + 24h (pending) and
+  endedAt + 60min (ended). A 1-second ticker updates all visible
+  countdowns; at zero the list reloads once so the pill flips status.
+- Frontend-only change (src/app.js). No new/deleted files (35 zip
+  files). Backend unchanged from v1.16.0 - still make sure
+  functions/api/admin/user-access.js is committed if v1.15.0/v1.16.0
+  were never pushed.
+- Commit message: v1.17.0.

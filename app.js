@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.14.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.17.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -237,10 +237,87 @@ function finishBroadcast(b){
   closeOv("overlayBroadcastModal");
   if(b&&b.mode==="one-time"){ try{ localStorage.setItem("fm_broadcast_seen_"+b.id,"1"); }catch(e){} }
 }
+var accessRetry=0;
+function showAccessPopup(kind,accessAt){
+  var t=$("accessTitleEl"), m=$("accessMessageEl"), b1=$("accessBtn1El"), b2=$("accessBtn2El"), x=$("accessXBtn");
+  var blocking=(kind==="ended"||kind==="revoked");
+  if(kind==="ended"){ if(t) t.textContent="Subscription Ended"; if(m) m.textContent="Your access to DANSOFT POS-SYSTEM has ended.\n\nPlease pay the developer to continue using the services. Once your payment is received and confirmed, your full access will be restored.\n\nThank you for your support."; }
+  else if(kind==="revoked"){ if(t) t.textContent="Your Account Has Been Revoked"; if(m) m.textContent="Your account access has been revoked.\n\nPlease reach out to the developer and complete your payment to regain access and continue using the website.\n\nThank you for your understanding."; }
+  else { if(t) t.textContent="Payment Successfully Received"; if(m) m.textContent="Thank you! Your payment has been confirmed.\n\nYou now have full access to DANSOFT POS-SYSTEM. Enjoy using the app!"; }
+  if(blocking){ /* ended/revoked: NO buttons at all — hide via style.display too (.btn display overrides [hidden]) */
+    if(b1){ b1.hidden=true; b1.style.display="none"; b1.onclick=null; }
+    if(b2){ b2.hidden=true; b2.style.display="none"; b2.onclick=null; }
+    if(x){ x.style.display="none"; x.onclick=null; }
+  }else{
+    if(b1){ b1.textContent="OK"; b1.hidden=false; b1.style.display=""; b1.onclick=function(){ closeOv("overlayAccessModal"); }; }
+    if(b2){ b2.hidden=true; b2.style.display="none"; b2.onclick=null; }
+    if(x){ x.style.display=""; x.onclick=function(){ closeOv("overlayAccessModal"); }; }
+  }
+  openOv("overlayAccessModal");
+  if(kind==="paid"){ try{ localStorage.setItem("fm_access_paid_seen",String(accessAt||"paid")); }catch(e){} }
+}
+function showAccessPopupDeferred(kind,accessAt){
+  var busy=false, ovs=document.querySelectorAll(".overlay.open");
+  for(var i=0;i<ovs.length;i++){ if(ovs[i].id!=="overlayAccessModal"){ busy=true; break; } }
+  if(busy){ accessRetry++; if(accessRetry<15){ setTimeout(function(){ showAccessPopupDeferred(kind,accessAt); },2000); return; } }
+  accessRetry=0; showAccessPopup(kind,accessAt);
+}
+async function checkAccessPopup(){
+  if(previewMode||!cloudToken()) return;
+  if(isAdminAccount()||(cloudUser&&cloudUser.admin)) return; /* developer account is never blocked */
+  try{
+    var me=await apiFetch("/api/auth/me"); var u=me&&me.user; if(!u) return;
+    cloudUser=u; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(u)); }catch(e){}
+  }catch(e){ return; }
+  var st=u.access||"pending";
+  if(st==="pending") return; /* Pending / Testing: full app use, no pop-up */
+  if(st==="paid"){
+    var seen=""; try{ seen=localStorage.getItem("fm_access_paid_seen")||""; }catch(e){}
+    if(seen===String(u.accessAt||"paid")) return; /* already thanked for this payment */
+    showAccessPopupDeferred("paid",u.accessAt); return;
+  }
+  showAccessPopupDeferred(st,u.accessAt);
+}
+async function setUserAccess(email,access){
+  if(access==="revoked"&&!window.confirm("Revoke access for "+email+"? They will be blocked until you mark them PAID.")) return;
+  try{
+    var r=await apiFetch("/api/admin/user-access",{method:"POST",body:{email:email,access:access}});
+    toast("Access updated: "+email+" → "+access,"ok"); loadDevUsersIntoPanel();
+  }catch(e){ toast("Access update failed: "+((e&&e.message)||e),"err"); }
+}
 async function loadDevControls(){
   var h=$("devHealthEl"); if(h) h.textContent="Checking backend…";
   try{ var r=await apiFetch("/api/health"); if(h) h.textContent="Backend OK • users: "+(r&&r.users!==undefined?r.users:"—")+"/"+((r&&r.limit)||"—")+" • registerOpen="+((r&&r.registerOpen)?"yes":"no"); }catch(e){ if(h) h.textContent="Backend check failed: "+((e&&e.message)||e); }
   refreshBroadcastStatus();
+}
+var cdTimer=null, cdReloadBusy=false;
+/* Live HH:MM:SS countdowns in Developer -> Users: pending counts down to the
+   24h auto-End, ended counts down to the 60-min auto-Revoke. When a visible
+   countdown hits zero the list reloads once so the pill flips to the new
+   status (server-side transition is authoritative). */
+function fmtCountdown(ms){
+  if(!(ms>0)) ms=0;
+  var t=Math.floor(ms/1000), h=Math.floor(t/3600), m=Math.floor((t%3600)/60), s=t%60;
+  var p=function(n){ return (n<10?"0":"")+n; };
+  return p(h)+":"+p(m)+":"+p(s);
+}
+function tickCountdowns(){
+  var spans=document.querySelectorAll("[data-cd-target]");
+  var now=Date.now(), expired=false;
+  for(var i=0;i<spans.length;i++){
+    var sp=spans[i], target=Number(sp.getAttribute("data-cd-target"))||0;
+    var rem=target-now;
+    sp.textContent=(sp.getAttribute("data-cd-label")||"")+fmtCountdown(rem);
+    if(rem<=0&&sp.offsetParent!==null) expired=true;
+  }
+  if(expired&&!cdReloadBusy){
+    cdReloadBusy=true;
+    setTimeout(function(){ cdReloadBusy=false; loadDevUsersIntoPanel(); },1500);
+  }
+}
+function startCountdownTicker(){
+  tickCountdowns();
+  if(!cdTimer) cdTimer=setInterval(tickCountdowns,1000);
 }
 async function loadDevUsersIntoPanel(){
   var el=$("devUsersListEl"); if(!el) return;
@@ -252,9 +329,21 @@ async function loadDevUsersIntoPanel(){
       var nick=u.nickname?(" • “"+esc(u.nickname)+"”"):"";
       var store=u.storeName?(" • "+esc(u.storeName)):"";
       var dot=u.online?"":"⚪ "; /* fmtAgo already prefixes 🟢 when online */
-      return "<div data-email='"+esc(u.email||"")+"' style='padding:8px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer' title='I-click para ma-preview'><b>"+esc(u.email||"?")+"</b>"+nick+" <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+dot+" "+esc(ago)+store+"</span></div>";
+      var acc=u.access||"pending";
+      var pill=acc==="paid"?"<span style='padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#dcfce7;color:#166534'>✅ Paid</span>"
+        :acc==="ended"?"<span style='padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#fef3c7;color:#92400e'>⏸ Ended</span>"
+        :acc==="revoked"?"<span style='padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#fee2e2;color:#991b1b'>🚫 Revoked</span>"
+        :"<span style='padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3'>🧪 Pending / Testing</span>";
+      var em=esc(u.email||"");
+      var cd="";
+      if(acc==="pending"&&u.accessAt){ cd=" <span class='mut' data-cd-target='"+(u.accessAt+86400000)+"' data-cd-label='⏳ Ends in '></span>"; }
+      else if(acc==="ended"){ var ea=u.endedAt||u.accessAt; if(ea) cd=" <span class='mut' data-cd-target='"+(ea+3600000)+"' data-cd-label='⏳ Revokes in '></span>"; }
+      else if(acc==="paid"){ cd=" <span class='mut'>⏳ No expiry</span>"; }
+      var btns=" <button type='button' class='btn ghost' data-access-btn='paid' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>PAID</button> <button type='button' class='btn ghost' data-access-btn='ended' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>END</button> <button type='button' class='btn ghost' data-access-btn='revoked' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>REMOVE</button>";
+      return "<div data-email='"+em+"' style='padding:8px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer' title='I-click para ma-preview'><b>"+esc(u.email||"?")+"</b>"+nick+" <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+dot+" "+esc(ago)+store+"</span><br>"+pill+cd+btns+"</div>";
     }).join("");
     el.innerHTML="<b>Registered accounts ("+((r&&r.users)?r.users.length:0)+")</b> <span class='mut'>— i-click ang user para ma-preview ang POS niya (parang naka-login sa account niya)</span>"+(rows||"<div class='mut'>No accounts yet.</div>");
+    startCountdownTicker();
   }catch(e){ el.innerHTML="<span class='mut'>Users load failed: "+esc((e&&e.message)||String(e))+"</span>"; }
 }
 var previewMode=null, previewBackup=null;
@@ -331,6 +420,7 @@ async function applyAuthResult(r){
   syncAccountUI();
   startHeartbeat();
   if(cloudUser) await pullCloud(false);
+  try{ checkAccessPopup(); }catch(e){}
 }
 async function cloudSignUp(email,pass){
   if(!email||!pass||pass.length<6){ toast("Enter email and a password of at least 6 characters","err"); return; }
@@ -368,7 +458,7 @@ async function initCloudAuth(){
   syncAccountUI();
   if(!backendOk) return;
   if(cloudToken()){
-    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(me.user)); }catch(e){} loadProductsForCurrentAccount(); syncAccountUI(); startHeartbeat(); await pullCloud(false); }
+    try{ var me=await apiFetch("/api/auth/me"); cloudUser=me.user; try{ localStorage.setItem("fm_clouduser_v1",JSON.stringify(me.user)); }catch(e){} loadProductsForCurrentAccount(); syncAccountUI(); startHeartbeat(); await pullCloud(false); try{ checkAccessPopup(); }catch(e){} }
     catch(e){ setCloudToken(""); cloudUser=null; try{ localStorage.removeItem("fm_clouduser_v1"); }catch(_e){} state.products=[]; state.cart=[]; syncAccountUI(); try{ renderAll(); }catch(_e2){} }
   }
 }
@@ -1607,7 +1697,7 @@ function bind(){
   syncBcModeGroup(null); /* exactly one mode selected at all times (v1.10.2) */
   var dhb=$("devHealthBtn"); if(dhb) dhb.onclick=loadDevControls;
   var durb=$("devUsersRefreshBtn"); if(durb) durb.onclick=loadDevUsersIntoPanel;
-  var dul=$("devUsersListEl"); if(dul) dul.addEventListener("click",function(e){ var t=(e.target&&e.target.closest)?e.target.closest("[data-email]"):null; if(t) enterUserPreview(t.getAttribute("data-email")); });
+  var dul=$("devUsersListEl"); if(dul) dul.addEventListener("click",function(e){ var ab=(e.target&&e.target.closest)?e.target.closest("[data-access-btn]"):null; if(ab){ setUserAccess(ab.getAttribute("data-email"),ab.getAttribute("data-access-btn")); return; } var t=(e.target&&e.target.closest)?e.target.closest("[data-email]"):null; if(t) enterUserPreview(t.getAttribute("data-email")); });
   var pxb=$("previewExitBtn"); if(pxb) pxb.onclick=function(){ exitUserPreview(false); };
   var dbr=$("devBroadcastRefreshBtn"); if(dbr) dbr.onclick=refreshBroadcastStatus;
   var dbcc=$("devBroadcastClearBtn"); if(dbcc) dbcc.onclick=clearBroadcast;

@@ -1,6 +1,10 @@
 // Shared helpers for Cloudflare Pages Functions backend.
 // Registration is unlimited (the USER # cap method was removed in v1.14.0);
 // env.ADMIN_EMAIL marks the developer/owner account (Developer tab access).
+// Access lifecycle (v1.16.0): a non-paid account starts Pending/Testing,
+// auto-ends 24h after its pending clock starts, and is auto-revoked 60
+// minutes after that end — unless the developer marks it paid (paid never
+// auto-ends). Transitions are applied lazily on reads (no cron).
 
 export function corsHeaders() {
   return {
@@ -149,6 +153,82 @@ export async function countUsers(env) {
   return count;
 }
 
+export function normalizeAccess(a) {
+  const v = String(a || "pending").trim().toLowerCase();
+  return v === "paid" || v === "ended" || v === "revoked" ? v : "pending";
+}
+
+export const ACCESS_PENDING_MS = 24 * 3600 * 1000; /* testing window for non-paid accounts */
+export const ACCESS_ENDED_GRACE_MS = 60 * 60 * 1000; /* ended -> auto-revoked after 60 min */
+
+/* Compute the effective access status at `nowMs` (pure, no writes).
+   - paid / revoked: never changes on its own.
+   - pending: ends ACCESS_PENDING_MS after accessAt; endedAt is pinned to that
+     deadline (not detection time), so a user returning after 25h lands
+     directly on revoked.
+   - ended: revoked ACCESS_ENDED_GRACE_MS after endedAt (manual END included).
+   - legacy records (no access field) and pending records without accessAt
+     are stamped pending starting now — they get a full testing window from
+     first post-upgrade read instead of ending instantly.
+   - the developer/admin account is exempt. */
+export function effectiveAccess(user, env, nowMs) {
+  const now = typeof nowMs === "number" ? nowMs : Date.now();
+  const u = user || {};
+  let access = normalizeAccess(u.access);
+  let accessAt = typeof u.accessAt === "number" && u.accessAt > 0 ? u.accessAt : null;
+  let endedAt = typeof u.endedAt === "number" && u.endedAt > 0 ? u.endedAt : null;
+  if (isAdminEmail(env, u.email || "")) return { access, accessAt, endedAt, changed: false };
+  let changed = false;
+  if (u.access === undefined || u.access === null) {
+    if (!accessAt) { accessAt = now; changed = true; }
+    return { access: "pending", accessAt, endedAt: null, changed };
+  }
+  if (access === "pending") {
+    if (!accessAt) { accessAt = now; changed = true; }
+    else if (now >= accessAt + ACCESS_PENDING_MS) {
+      endedAt = accessAt + ACCESS_PENDING_MS;
+      access = "ended";
+      accessAt = endedAt;
+      changed = true;
+      if (now >= endedAt + ACCESS_ENDED_GRACE_MS) {
+        access = "revoked";
+        accessAt = endedAt + ACCESS_ENDED_GRACE_MS;
+      }
+    }
+  } else if (access === "ended") {
+    if (!endedAt) endedAt = accessAt;
+    if (endedAt && now >= endedAt + ACCESS_ENDED_GRACE_MS) {
+      access = "revoked";
+      accessAt = endedAt + ACCESS_ENDED_GRACE_MS;
+      changed = true;
+    } else if (!endedAt) {
+      endedAt = now;
+      accessAt = now;
+      changed = true;
+    }
+  }
+  return { access, accessAt, endedAt, changed };
+}
+
+/* Apply (and best-effort persist) any due auto-transition on a user record.
+   Mutates the record when a transition is persisted. Returns the effective
+   status either way, so reads stay truthful even if the write fails. */
+export async function applyAccessTransition(env, user) {
+  const eff = effectiveAccess(user, env);
+  if (eff.changed && user && user.email) {
+    try {
+      const store = kv(env);
+      if (store) {
+        user.access = eff.access;
+        user.accessAt = eff.accessAt;
+        if (eff.endedAt) user.endedAt = eff.endedAt; else delete user.endedAt;
+        await store.put("user:" + normalizeEmail(user.email), JSON.stringify(user));
+      }
+    } catch (e) {}
+  }
+  return eff;
+}
+
 export async function getAuthUser(request, env) {
   if (!hasStore(env) || !env.AUTH_SECRET) return null;
   const m = String(request.headers.get("Authorization") || "").match(/^Bearer\s+(.+)$/i);
@@ -156,7 +236,21 @@ export async function getAuthUser(request, env) {
   const payload = await verifyToken(env.AUTH_SECRET, m[1].trim());
   if (!payload || !payload.sub) return null;
   try { var st = kv(env); if (st) await st.put("seen:" + payload.sub, String(Date.now())); } catch (e) {}
-  return { id: payload.sub, email: payload.email || "", admin: isAdminEmail(env, payload.email || "") };
+  /* fresh access status from the user record (developer tab: PAID/END/REMOVE),
+     with due auto-transitions applied: pending --24h--> ended --60min--> revoked */
+  let access = "pending", accessAt = null, endedAt = null;
+  try {
+    const st2 = kv(env);
+    const raw = st2 && payload.email ? await st2.get("user:" + payload.email) : null;
+    if (raw) {
+      const u = JSON.parse(raw);
+      const eff = await applyAccessTransition(env, u);
+      access = eff.access;
+      accessAt = eff.accessAt;
+      endedAt = eff.endedAt;
+    }
+  } catch (e) {}
+  return { id: payload.sub, email: payload.email || "", admin: isAdminEmail(env, payload.email || ""), access, accessAt, endedAt };
 }
 
 export function kvMissing() {

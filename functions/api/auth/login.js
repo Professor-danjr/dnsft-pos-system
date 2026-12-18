@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, normalizeEmail, hashPassword, tokenForUser, isAdminEmail, kvMissing, secretMissing } from "../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, hashPassword, tokenForUser, isAdminEmail, kvMissing, secretMissing, applyAccessTransition } from "../../_lib.js";
 
 export { onRequestOptions };
 
@@ -22,6 +22,8 @@ export async function onRequestPost(context) {
   if (attempt !== user.passHash) return json({ error: "Incorrect password" }, 401);
 
   try { await kv(env).put("seen:" + user.id, String(Date.now())); } catch (e) {}
+  /* surface the effective (auto-transitioned) access in the login payload too */
+  const eff = await applyAccessTransition(env, user);
   const token = await tokenForUser(env.AUTH_SECRET, user);
-  return json({ token, user: { id: user.id, email: user.email, admin: isAdminEmail(env, user.email) } });
+  return json({ token, user: { id: user.id, email: user.email, admin: isAdminEmail(env, user.email), access: eff.access, accessAt: eff.accessAt } });
 }
