@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, normalizeEmail, randomHex, hashPassword, countUsers, isAdminEmail, tokenForUser, getUserLimit, kvMissing, secretMissing } from "../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, randomHex, hashPassword, isAdminEmail, tokenForUser, kvMissing, secretMissing } from "../../_lib.js";
 
 export { onRequestOptions };
 
@@ -16,12 +16,6 @@ export async function onRequestPost(context) {
 
   const existing = await kv(env).get("user:" + email);
   if (existing) return json({ error: "This email is already registered. Please login." }, 409);
-
-  const count = await countUsers(env);
-  const limit = await getUserLimit(env);
-  if (!isAdminEmail(env, email) && count >= limit) {
-    return json({ error: "Registration closed — pilot limit of " + limit + " users reached" }, 403);
-  }
 
   const salt = randomHex(16);
   const passHash = await hashPassword(env.AUTH_SECRET, salt, password);

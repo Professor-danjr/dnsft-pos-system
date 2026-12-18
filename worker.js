@@ -14,7 +14,6 @@ import { onRequestPost as uploadPost } from "./functions/api/upload.js";
 import { onRequestGet as imgGet } from "./functions/api/img.js";
 import { onRequestGet as adminUsersGet } from "./functions/api/admin/users.js";
 import { onRequestGet as adminUserDetailGet } from "./functions/api/admin/user-detail.js";
-import { onRequestGet as adminUserLimitGet, onRequestPost as adminUserLimitPost } from "./functions/api/admin/user-limit.js";
 import { onRequestGet as broadcastGet, onRequestPost as broadcastPost, onRequestDelete as broadcastDelete } from "./functions/api/broadcast.js";
 
 export default {
@@ -37,8 +36,6 @@ export default {
         if (p === "/api/img" && request.method === "GET") return await imgGet(C);
         if (p === "/api/admin/users" && request.method === "GET") return await adminUsersGet(C);
         if (p === "/api/admin/user-detail" && request.method === "GET") return await adminUserDetailGet(C);
-        if (p === "/api/admin/user-limit" && request.method === "GET") return await adminUserLimitGet(C);
-        if (p === "/api/admin/user-limit" && request.method === "POST") return await adminUserLimitPost(C);
         if (p === "/api/broadcast" && request.method === "GET") return await broadcastGet(C);
         if (p === "/api/broadcast" && request.method === "POST") return await broadcastPost(C);
         if (p === "/api/broadcast" && request.method === "DELETE") return await broadcastDelete(C);

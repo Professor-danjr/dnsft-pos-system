@@ -1,8 +1,6 @@
 // Shared helpers for Cloudflare Pages Functions backend.
-// Pilot limit: only the first USER_LIMIT accounts may register. The
-// developer/owner account (env.ADMIN_EMAIL) is never counted toward the
-// limit and is never blocked by it, so USER_LIMIT regular users always fit.
-export const USER_LIMIT = 20;
+// Registration is unlimited (the USER # cap method was removed in v1.14.0);
+// env.ADMIN_EMAIL marks the developer/owner account (Developer tab access).
 
 export function corsHeaders() {
   return {
@@ -149,28 +147,6 @@ export async function countUsers(env) {
     cursor = r.list_complete ? null : r.cursor;
   } while (cursor);
   return count;
-}
-
-/* Pilot cap is developer-configurable (Developer → Controls → USER #):
-   the stored "config:userlimit" override wins over the USER_LIMIT
-   default; the developer account is never counted or blocked. */
-export async function getUserLimit(env) {
-  try {
-    const st = kv(env);
-    if (st) {
-      const raw = await st.get("config:userlimit");
-      const n = Number(raw);
-      if (raw !== null && raw !== undefined && raw !== "" && Number.isInteger(n) && n >= 0 && n <= 100000) return n;
-    }
-  } catch (e) {}
-  return USER_LIMIT;
-}
-
-export async function setUserLimit(env, n) {
-  const st = kv(env);
-  if (!st) return false;
-  await st.put("config:userlimit", String(n));
-  return true;
 }
 
 export async function getAuthUser(request, env) {

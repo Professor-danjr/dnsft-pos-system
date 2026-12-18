@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.13.5"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.14.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -37,11 +37,10 @@ var Store = {
 /* ---------- cloud account backend (Cloudflare Pages Functions + KV + R2, optional) ---------- */
 /* Pilot: register/login (email+password or Google) via /api/auth/*, per-user POS
    data sync via /api/data, product photos via /api/upload -> /api/img?key=... served
-   from R2. Registration capped at PILOT_USER_LIMIT (enforced server-side).
+   from R2. Registration is unlimited/open (USER # cap removed in v1.14.0).
    Token is a JWT stored in localStorage (fm_cloudtoken_v1). No backend secrets
    in the browser. If the API is unreachable, the POS keeps working local/offline. */
 var BAKED_API_BASE="https://dnsft-pos-system.dansoftware.workers.dev"; /* Cloudflare Worker backend origin (same-origin "" also works on Pages) */
-var PILOT_USER_LIMIT=20;
 var backendOk=false, cloudUser=null, cloudPushTimer=null, cloudSyncing=false;
 var lastLoggedIn=false, nicknamePrompted=false; /* cashier-nickname popup: once per page load, on signed-out->signed-in transition (v1.9.0) */
 function backendCfg(){
@@ -159,7 +158,6 @@ function syncAccountUI(extra){
   if(nowIn&&!lastLoggedIn&&!nicknamePrompted){ nicknamePrompted=true; setTimeout(maybePromptNickname,350); }
   lastLoggedIn=nowIn;
   var dtBtn=$("devTabBtn"); if(dtBtn) dtBtn.hidden=!isDeveloper(); /* Developer tab: owner account (or ?dev=1) only (v1.10.0) */
-  try{ if(cloudUser&&cloudUser.admin) localStorage.setItem("fm_devdevice_v1","1"); }catch(e){} /* remember developer devices (v1.13.5): Google button skips the closed dialog there */
   var devView=$("view-dev"); if(devView&&devView.classList.contains("active")&&!isDeveloper()) switchTab("pos");
 }
 function maybePromptNickname(){
@@ -180,45 +178,7 @@ function saveCashierNickname(){
   saveAll(); populateCashiers(); closeOv("overlayNicknameModal");
   toast("Cashier nickname saved — it will appear on receipts","ok");
 }
-function isRegistrationClosedError(e){
-  var m=String((e&&e.message)||e||"");
-  return !!((e&&e.status===403)||/registration closed/i.test(m));
-}
-function regClosedLimitFromText(txt){
-  var m=String(txt||"").match(/limit of (\d+)/i);
-  return m?Number(m[1]):undefined;
-}
-function showRegClosedDialog(limit,opts){
-  /* Registration full/closed pop-up (professional English copy in index.html).
-     Shown when the USER # cap is reached or set to 0 — existing users and the
-     developer account are unaffected (server-side gate is registration-only).
-     opts.google: also show the "Continue with Google" button (Google pre-check —
-     the server still decides on return: existing/admin accounts sign in, new
-     accounts are redirected back here with the closed message). */
-  var limEl=$("regClosedLimitEl");
-  if(limEl){
-    var n=Number(limit), has=(limit!==undefined&&limit!==null&&isFinite(n));
-    limEl.textContent=has?("The current registration limit is "+n+" user account"+(n===1?"":"s")+"."):"";
-    limEl.hidden=!has; limEl.style.display=has?"":"none";
-  }
-  var gb=$("regClosedGoogleBtn");
-  if(gb){ var showG=!!(opts&&opts.google); gb.hidden=!showG; gb.style.display=showG?"":"none"; }
-  var gh=$("regClosedGoogleHintEl");
-  if(gh){ var showGh=!!(opts&&opts.google); gh.hidden=!showGh; gh.style.display=showGh?"":"none"; }
-  openOv("overlayRegClosedModal");
-}
-function fetchHealthQuick(){
-  /* Health fetch with a 3s ceiling for the registration pre-checks: on a slow
-     or stalled network the check must never hang the button silently — callers
-     treat null as "unknown, let the server decide" (v1.13.4 fix: a click that
-     appeared to do nothing on mobile while /api/health was slow to answer). */
-  return Promise.race([
-    apiFetch("/api/health"),
-    new Promise(function(_,rej){ setTimeout(function(){ rej(new Error("health timeout")); },3000); })
-  ]).catch(function(){ return null; });
-}
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
-function isDevDevice(){ try{ return localStorage.getItem("fm_devdevice_v1")==="1"; }catch(e){ return false; } }
 function isAdminAccount(){
   if(cloudUser&&cloudUser.admin) return true;
   if(cloudToken()){ try{ var su=JSON.parse(localStorage.getItem("fm_clouduser_v1")||"null"); if(su&&su.admin) return true; }catch(e){} }
@@ -280,27 +240,7 @@ function finishBroadcast(b){
 async function loadDevControls(){
   var h=$("devHealthEl"); if(h) h.textContent="Checking backend…";
   try{ var r=await apiFetch("/api/health"); if(h) h.textContent="Backend OK • users: "+(r&&r.users!==undefined?r.users:"—")+"/"+((r&&r.limit)||"—")+" • registerOpen="+((r&&r.registerOpen)?"yes":"no"); }catch(e){ if(h) h.textContent="Backend check failed: "+((e&&e.message)||e); }
-  refreshBroadcastStatus(); loadDevUserLimit();
-}
-async function loadDevUserLimit(){
-  var inp=$("devUserLimitInput"), st=$("devUserLimitEl"), sel=$("devUserLimitStatusEl");
-  try{
-    var r=await apiFetch("/api/admin/user-limit");
-    if(inp) inp.value=(r&&r.limit!==undefined)?r.limit:"";
-    if(st) st.textContent="Halaga ngayon: "+((r&&r.limit!==undefined)?r.limit:"—")+" • nakarehistro (regular users): "+((r&&r.users!==undefined&&r.users!==null)?r.users:"—")+" • registration "+((r&&r.registerOpen)?"OPEN":"CLOSED")+" • default: "+((r&&r.defaultLimit)||20)+" • hindi counted ang developer account";
-  }catch(e){ if(sel) sel.textContent="USER # load failed: "+((e&&e.message)||e); }
-}
-async function saveDevUserLimit(){
-  var inp=$("devUserLimitInput"), sel=$("devUserLimitStatusEl"); if(!inp) return;
-  var n=Number(inp.value);
-  if(!Number.isInteger(n)||n<0||n>100000){ if(sel) sel.textContent="Maglagay ng buong number 0–100000 (0 = sarado ang registration)."; return; }
-  if(sel) sel.textContent="Saving…";
-  try{
-    var r=await apiFetch("/api/admin/user-limit",{method:"POST",body:{limit:n}});
-    inp.value=(r&&r.limit!==undefined)?r.limit:n;
-    if(sel) sel.textContent="✅ USER # saved: max "+((r&&r.limit!==undefined)?r.limit:n)+" regular users.";
-    loadDevUserLimit(); toast("USER # limit saved","ok");
-  }catch(e){ if(sel) sel.textContent="❌ Save failed: "+((e&&e.message)||e); }
+  refreshBroadcastStatus();
 }
 async function loadDevUsersIntoPanel(){
   var el=$("devUsersListEl"); if(!el) return;
@@ -395,10 +335,9 @@ async function applyAuthResult(r){
 async function cloudSignUp(email,pass){
   if(!email||!pass||pass.length<6){ toast("Enter email and a password of at least 6 characters","err"); return; }
   try{
-    if(backendOk){ var h=await fetchHealthQuick(); if(h&&h.registerOpen===false){ var lim=(h&&typeof h.limit==="number")?h.limit:PILOT_USER_LIMIT; syncAccountUI("Registration is currently closed."); showRegClosedDialog(lim); return; } }
     var r=await apiFetch("/api/auth/register",{method:"POST",body:{email:email,password:pass}});
     backendOk=true; await applyAuthResult(r); toast("Welcome! Account created and signed in","ok");
-  }catch(e){ if(isRegistrationClosedError(e)){ showRegClosedDialog(regClosedLimitFromText(e&&e.message)); return; } toast((e&&e.message)||"Register failed","err"); }
+  }catch(e){ toast((e&&e.message)||"Register failed","err"); }
 }
 async function cloudLogin(email,pass){
   if(!email||!pass){ toast("Enter email and password","err"); return; }
@@ -407,31 +346,8 @@ async function cloudLogin(email,pass){
     backendOk=true; await applyAuthResult(r); toast("Logged in as "+email,"ok");
   }catch(e){ toast((e&&e.message)||"Login failed","err"); }
 }
-function cloudGoogleProceed(){
+function cloudGoogle(){
   window.location.href=apiBase()+"/api/auth/google?origin="+encodeURIComponent(window.location.origin+window.location.pathname);
-}
-async function cloudGoogle(){
-  /* Google pre-check (v1.13.2): if registration is full/closed, show the
-     Registration Currently Closed dialog first (with a Continue with Google
-     button). Existing accounts and the developer account can still sign in —
-     the server makes the final call on return, and brand-new accounts are
-     redirected back with the closed message (dialog again). The check has a
-     3s ceiling (fetchHealthQuick): on timeout/failure we proceed straight to
-     Google and let the server decide — a click must never hang silently.
-     The button dims while checking so the tap visibly registers. */
-  var gb=$("accGoogleBtn");
-  try{
-    /* Developer device (owner signed in here before): skip the dialog entirely
-       and go straight to Google — instant, no health await. The server still
-       makes the final call (admin/existing sign in; new accounts blocked). */
-    if(backendOk&&!isDevDevice()){
-      if(gb){ gb.disabled=true; gb.style.opacity="0.55"; }
-      var h=await fetchHealthQuick();
-      if(gb){ gb.disabled=false; gb.style.opacity=""; }
-      if(h&&h.registerOpen===false){ showRegClosedDialog(typeof h.limit==="number"?h.limit:undefined,{google:true}); return; }
-    }
-  }catch(e){ if(gb){ gb.disabled=false; gb.style.opacity=""; } }
-  cloudGoogleProceed();
 }
 async function cloudLogout(){
   if(hbTimer){ clearInterval(hbTimer); hbTimer=null; }
@@ -446,7 +362,7 @@ async function initCloudAuth(){
     var m=String(location.hash||"").match(/cloudtoken=([^&]+)/);
     if(m){ setCloudToken(decodeURIComponent(m[1])); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
     var em=String(location.hash||"").match(/cloudloginerror=([^&]+)/);
-    if(em){ var emsg=decodeURIComponent(em[1]); if(/registration closed/i.test(emsg)){ showRegClosedDialog(regClosedLimitFromText(emsg)); } else { toast(emsg,"err"); } try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
+    if(em){ var emsg=decodeURIComponent(em[1]); toast(emsg,"err"); try{ history.replaceState(null,"",location.pathname+location.search); }catch(e){} }
   }catch(e){}
   try{ var h=await apiFetch("/api/health"); backendOk=!!(h&&h.ok); }catch(e){ backendOk=false; }
   syncAccountUI();
@@ -1690,8 +1606,6 @@ function bind(){
   if(nc) nc.onchange=function(){ syncBcModeGroup(nc); };
   syncBcModeGroup(null); /* exactly one mode selected at all times (v1.10.2) */
   var dhb=$("devHealthBtn"); if(dhb) dhb.onclick=loadDevControls;
-  var dulb=$("devUserLimitSaveBtn"); if(dulb) dulb.onclick=saveDevUserLimit;
-  var dulr=$("devUserLimitRefreshBtn"); if(dulr) dulr.onclick=loadDevUserLimit;
   var durb=$("devUsersRefreshBtn"); if(durb) durb.onclick=loadDevUsersIntoPanel;
   var dul=$("devUsersListEl"); if(dul) dul.addEventListener("click",function(e){ var t=(e.target&&e.target.closest)?e.target.closest("[data-email]"):null; if(t) enterUserPreview(t.getAttribute("data-email")); });
   var pxb=$("previewExitBtn"); if(pxb) pxb.onclick=function(){ exitUserPreview(false); };
@@ -1823,9 +1737,6 @@ function bind(){
   $("nicknameSkipBtn").onclick=function(){ closeOv("overlayNicknameModal"); };
   $("nicknameXBtn").onclick=function(){ closeOv("overlayNicknameModal"); };
   $("nicknameInput").addEventListener("keydown",function(e){ if(e.key==="Enter"){ e.preventDefault(); saveCashierNickname(); } });
-  var rcOk=$("regClosedOkBtn"); if(rcOk) rcOk.onclick=function(){ closeOv("overlayRegClosedModal"); };
-  var rcX=$("regClosedXBtn"); if(rcX) rcX.onclick=function(){ closeOv("overlayRegClosedModal"); };
-  var rcG=$("regClosedGoogleBtn"); if(rcG) rcG.onclick=function(){ rcG.hidden=true; rcG.style.display="none"; closeOv("overlayRegClosedModal"); cloudGoogleProceed(); };
   // modal closes
   $$("[data-close]").forEach(function(b){ b.onclick=function(){ closeOv(b.getAttribute("data-close")); }; });
   // global USB-wedge: fast digits + Enter anywhere routes through the scan pipeline

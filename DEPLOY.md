@@ -375,3 +375,18 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   (server still decides). Continue with Google is now the
   solid primary button. Frontend-only; no new files.
   Commit message: v1.13.5.
+
+
+## v1.14.0 (removal) — USER # method deleted entirely
+- Owner request after sign-in trouble at limit 0: the whole
+  USER # cap is GONE. Registration unlimited/always open.
+- Removed: Controls USER # section + frontend code, the
+  Registration Closed dialog + all pre-checks, the
+  /api/admin/user-limit endpoint (file deleted from zip;
+  delete it in MGit too if present - harmless if left,
+  it is no longer imported), getUserLimit/setUserLimit/
+  USER_LIMIT, and the register/Google-callback gates.
+- Health now returns limit:null, registerOpen:true. The
+  orphaned config:userlimit value is ignored. 34 zip files.
+  Commit message: v1.14.0. After pushing, wait for the
+  Cloudflare backend deploy (few minutes), then hard-refresh.

@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, normalizeEmail, randomHex, countUsers, isAdminEmail, tokenForUser, getUserLimit, kvMissing, secretMissing } from "../../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, randomHex, tokenForUser, kvMissing, secretMissing } from "../../../_lib.js";
 
 export { onRequestOptions };
 
@@ -47,9 +47,6 @@ export async function onRequestGet(context) {
     if (byEmail) {
       user = JSON.parse(byEmail);
     } else {
-      const count = await countUsers(env);
-      const limit = await getUserLimit(env);
-      if (!isAdminEmail(env, email) && count >= limit) return fail("Registration closed — pilot limit of " + limit + " users reached");
       user = {
         id: crypto.randomUUID(),
         email,

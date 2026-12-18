@@ -34,8 +34,8 @@ Full grocery point-of-sale generator:
 - **Account & cloud (optional Cloudflare backend)**: register/login with
   email+password or Google via Cloudflare Pages Functions (`functions/api/*`).
   Sessions are JWT bearer tokens; accounts + per-user POS data (products incl.
-  photo URLs, sales, settings in KV) are checked against the 20-user pilot cap
-  server-side; new product photos upload to an R2 bucket (per-user folders) and
+  photo URLs, sales, settings in KV) are stored server-side (registration
+  unlimited since v1.14.0); new product photos upload to an R2 bucket (per-user folders) and
   are served back via `/api/img?key=...`. Without a reachable backend the POS runs
   fully local/offline. Setup (bindings + secrets in Cloudflare dashboard): see DEPLOY.md.
 
@@ -51,6 +51,19 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.14.0** — **USER # method REMOVED entirely** (owner
+  request after repeated sign-in trouble while the cap sat at
+  0): registration is now **unlimited/always open** — no cap,
+  no closed state, no dialog. Removed: the Developer →
+  Controls USER # section + its frontend load/save code, the
+  Registration Currently Closed dialog and all Google/Register
+  pre-checks (buttons act immediately), `GET|POST
+  /api/admin/user-limit` (+ worker routes, file deleted),
+  `getUserLimit`/`setUserLimit`/`USER_LIMIT` in `_lib.js`, and
+  the server gates in register/Google-callback; `/api/health`
+  now returns `{limit:null, registerOpen:true}`. The orphaned
+  `config:userlimit` value in storage is ignored. Supersedes
+  the v1.13.0–v1.13.5 cap/dialog work.
 - **v1.13.5** — Google sign-in friction fix: once the developer
   account has signed in on a device, that device is remembered
   (`fm_devdevice_v1`) and the Google button **skips the

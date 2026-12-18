@@ -1,4 +1,4 @@
-import { kv, json, onRequestOptions, countUsers, getUserLimit, kvMissing } from "../_lib.js";
+import { kv, json, onRequestOptions, countUsers, kvMissing } from "../_lib.js";
 
 export { onRequestOptions };
 
@@ -7,11 +7,12 @@ export async function onRequestGet(context) {
   if (!kv(env)) return kvMissing();
   let users = null;
   try { users = await countUsers(env); } catch (e) {}
-  const limit = await getUserLimit(env);
+  /* Registration is unlimited (USER # method removed in v1.14.0):
+     limit is null and registerOpen is always true. */
   return json({
     ok: true,
     users,
-    limit,
-    registerOpen: users === null ? null : users < limit,
+    limit: null,
+    registerOpen: true,
   });
 }
