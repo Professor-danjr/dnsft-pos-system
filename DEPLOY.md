@@ -439,3 +439,19 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   functions/api/admin/user-access.js is committed if v1.15.0/v1.16.0
   were never pushed.
 - Commit message: v1.17.0.
+
+## v1.17.1 (fix) — countdown now shows for legacy accounts without accessAt
+- Owner report: live Pending accounts showed no countdown. Those
+  accounts predate the access feature and have no server accessAt
+  until the v1.16.0 backend stamps them (lazy, on first read).
+- Countdown base fallback (src/app.js cdBaseMs): accessAt ->
+  createdAt (accounts <24h old) -> device-local first-seen stamp
+  (fm_cd_firstseen_v1), mirroring the backend legacy rule. Once the
+  backend returns a real accessAt, it takes over automatically.
+- Frontend-only. No new/deleted files (35 zip files). Backend
+  unchanged from v1.16.0 - make sure ALL changed functions/ files
+  are committed in MGit (functions/_lib.js, functions/api/admin/
+  users.js, functions/api/admin/user-access.js, functions/api/auth/
+  login.js) or Cloudflare keeps serving the old worker. After
+  pushing, wait a few minutes for the backend deploy.
+- Commit message: v1.17.1.

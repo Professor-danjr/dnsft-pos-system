@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.17.0"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.17.1"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -319,6 +319,25 @@ function startCountdownTicker(){
   tickCountdowns();
   if(!cdTimer) cdTimer=setInterval(tickCountdowns,1000);
 }
+/* Countdown base for a user row: the server-stamped accessAt when present;
+   otherwise createdAt for accounts registered <24h ago; otherwise (legacy
+   pre-access accounts the backend has not stamped yet) a device-local
+   first-seen stamp — mirrors the backend legacy rule (full 24h from first
+   post-upgrade read) so a countdown is always shown for pending accounts. */
+function cdBaseMs(u){
+  if(typeof u.accessAt==="number"&&u.accessAt>0) return u.accessAt;
+  var c=u.createdAt?Date.parse(u.createdAt)||0:0;
+  if(c>0&&c+86400000>Date.now()) return c;
+  if(c>0){
+    try{
+      var m=JSON.parse(localStorage.getItem("fm_cd_firstseen_v1")||"{}");
+      var em=String(u.email||"").toLowerCase();
+      if(em&&!m[em]){ m[em]=Date.now(); localStorage.setItem("fm_cd_firstseen_v1",JSON.stringify(m)); }
+      if(em&&m[em]) return m[em];
+    }catch(e){}
+  }
+  return c;
+}
 async function loadDevUsersIntoPanel(){
   var el=$("devUsersListEl"); if(!el) return;
   el.innerHTML="<div class='mut'>Loading users…</div>";
@@ -336,8 +355,8 @@ async function loadDevUsersIntoPanel(){
         :"<span style='padding:1px 7px;border-radius:999px;font-size:11px;font-weight:700;background:#e0e7ff;color:#3730a3'>🧪 Pending / Testing</span>";
       var em=esc(u.email||"");
       var cd="";
-      if(acc==="pending"&&u.accessAt){ cd=" <span class='mut' data-cd-target='"+(u.accessAt+86400000)+"' data-cd-label='⏳ Ends in '></span>"; }
-      else if(acc==="ended"){ var ea=u.endedAt||u.accessAt; if(ea) cd=" <span class='mut' data-cd-target='"+(ea+3600000)+"' data-cd-label='⏳ Revokes in '></span>"; }
+      if(acc==="pending"){ var pb=cdBaseMs(u); if(pb&&pb+86400000>Date.now()) cd=" <span class='mut' data-cd-target='"+(pb+86400000)+"' data-cd-label='⏳ Ends in '></span>"; }
+      else if(acc==="ended"){ var ea=(typeof u.endedAt==="number"&&u.endedAt>0)?u.endedAt:((typeof u.accessAt==="number"&&u.accessAt>0)?u.accessAt:(u.createdAt?Date.parse(u.createdAt)||0:0)); if(ea&&ea+3600000>Date.now()) cd=" <span class='mut' data-cd-target='"+(ea+3600000)+"' data-cd-label='⏳ Revokes in '></span>"; }
       else if(acc==="paid"){ cd=" <span class='mut'>⏳ No expiry</span>"; }
       var btns=" <button type='button' class='btn ghost' data-access-btn='paid' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>PAID</button> <button type='button' class='btn ghost' data-access-btn='ended' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>END</button> <button type='button' class='btn ghost' data-access-btn='revoked' data-email='"+em+"' style='padding:2px 8px;font-size:11px'>REMOVE</button>";
       return "<div data-email='"+em+"' style='padding:8px 4px;border-bottom:1px solid #f0f2f5;cursor:pointer' title='I-click para ma-preview'><b>"+esc(u.email||"?")+"</b>"+nick+" <span class='mut'>("+esc(u.provider||"email")+")</span><br><span class='mut'>"+dot+" "+esc(ago)+store+"</span><br>"+pill+cd+btns+"</div>";

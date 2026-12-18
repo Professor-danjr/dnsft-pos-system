@@ -51,6 +51,17 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.17.1** — Countdown visibility fix (owner report:
+  “walang countdown” on live accounts): rows whose account
+  predates the access feature have no server `accessAt`
+  until the v1.16.0 backend stamps them, so v1.17.0 showed
+  no countdown for them. The countdown base now falls back
+  `accessAt` → `createdAt` (accounts <24h old) → device-local
+  first-seen stamp (`fm_cd_firstseen_v1`, mirrors the
+  backend legacy rule: full 24h from first post-upgrade
+  read), so every Pending account shows “Ends in HH:MM:SS”.
+  As soon as the backend returns a real `accessAt` it takes
+  over. Frontend-only.
 - **v1.17.0** — Developer → Users now shows a **live
   HH:MM:SS countdown per account** (owner request): Pending
   / Testing accounts count down “⏳ Ends in HH:MM:SS” to the
