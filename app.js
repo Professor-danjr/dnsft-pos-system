@@ -1,7 +1,7 @@
 /* Resto Bar (POS-SYSTEM) — app logic (classic script) */
 (function(){
 "use strict";
-var APP_VERSION="v1.13.4"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
+var APP_VERSION="v1.13.5"; /* bump on EVERY release; keep the fallback text in index.html (#appVersionEl) in sync */
 var $ = function(id){ return document.getElementById(id); };
 var $$ = function(sel, root){ return Array.prototype.slice.call((root||document).querySelectorAll(sel)); };
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
@@ -159,6 +159,7 @@ function syncAccountUI(extra){
   if(nowIn&&!lastLoggedIn&&!nicknamePrompted){ nicknamePrompted=true; setTimeout(maybePromptNickname,350); }
   lastLoggedIn=nowIn;
   var dtBtn=$("devTabBtn"); if(dtBtn) dtBtn.hidden=!isDeveloper(); /* Developer tab: owner account (or ?dev=1) only (v1.10.0) */
+  try{ if(cloudUser&&cloudUser.admin) localStorage.setItem("fm_devdevice_v1","1"); }catch(e){} /* remember developer devices (v1.13.5): Google button skips the closed dialog there */
   var devView=$("view-dev"); if(devView&&devView.classList.contains("active")&&!isDeveloper()) switchTab("pos");
 }
 function maybePromptNickname(){
@@ -217,6 +218,7 @@ function fetchHealthQuick(){
   ]).catch(function(){ return null; });
 }
 function isDeveloper(){ return !!((cloudUser&&cloudUser.admin)||devModeOn()); }
+function isDevDevice(){ try{ return localStorage.getItem("fm_devdevice_v1")==="1"; }catch(e){ return false; } }
 function isAdminAccount(){
   if(cloudUser&&cloudUser.admin) return true;
   if(cloudToken()){ try{ var su=JSON.parse(localStorage.getItem("fm_clouduser_v1")||"null"); if(su&&su.admin) return true; }catch(e){} }
@@ -419,7 +421,10 @@ async function cloudGoogle(){
      The button dims while checking so the tap visibly registers. */
   var gb=$("accGoogleBtn");
   try{
-    if(backendOk){
+    /* Developer device (owner signed in here before): skip the dialog entirely
+       and go straight to Google — instant, no health await. The server still
+       makes the final call (admin/existing sign in; new accounts blocked). */
+    if(backendOk&&!isDevDevice()){
       if(gb){ gb.disabled=true; gb.style.opacity="0.55"; }
       var h=await fetchHealthQuick();
       if(gb){ gb.disabled=false; gb.style.opacity=""; }

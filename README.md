@@ -51,6 +51,19 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.13.5** — Google sign-in friction fix: once the developer
+  account has signed in on a device, that device is remembered
+  (`fm_devdevice_v1`) and the Google button **skips the
+  registration-closed dialog entirely** (straight to Google, no
+  health await — the server still decides: admin/existing sign
+  in, brand-new accounts blocked with the dialog on return).
+  Also makes “Continue with Google” the dialog’s solid primary
+  button (I Understand becomes ghost) so it is not missed.
+  Prompted by the owner still unable to sign in while USER #
+  sat at 0: the underlying gate was correct (limit 0 = closed);
+  this removes the owner-device dead end. NOTE: raising USER #
+  back up (email login → Developer → Controls) is still the
+  instant unblock while at 0.
 - **v1.13.4** — Google/Register pre-checks get a **3-second ceiling**
   (`fetchHealthQuick()`): if `/api/health` is slow or stalls
   (e.g. mobile network), the check times out and the flow

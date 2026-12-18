@@ -361,3 +361,17 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   the server decides. Fast closed answers still show the
   dialog. Google button dims while checking. Frontend-only;
   no new files. Commit message: v1.13.4.
+
+
+## v1.13.5 (patch) — developer-device Google skip + prominent Continue button
+- Live health showed USER # still 0 (registration closed):
+  new Google accounts are blocked by the server by design,
+  and the owner kept hitting the dialog. Immediate unblock:
+  email/password login (existing account) -> Developer ->
+  Controls -> USER # -> raise (e.g. 20) -> Save.
+- Once the developer account signs in on a device, it is
+  remembered (fm_devdevice_v1): the Google button then skips
+  the dialog + health await and goes straight to Google
+  (server still decides). Continue with Google is now the
+  solid primary button. Frontend-only; no new files.
+  Commit message: v1.13.5.
