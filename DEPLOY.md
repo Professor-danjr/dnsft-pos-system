@@ -455,3 +455,25 @@ Create Pages project > Connect to Git > piliin ang repo > Framework preset **Non
   login.js) or Cloudflare keeps serving the old worker. After
   pushing, wait a few minutes for the backend deploy.
 - Commit message: v1.17.1.
+
+## v1.17.2 (fix) — developer account excluded from countdowns
+- Owner report: his own developer row showed 'Ends in ...'. The
+  developer/admin account is exempt from the access lifecycle, so
+  its Users-list row now shows NO countdown. Other rows unchanged
+  (Ends in / Revokes in HH:MM:SS, Paid = No expiry).
+- Frontend: skip countdown when row is admin-flagged or is the
+  signed-in developer account. Backend: /api/admin/users now
+  includes a whitelisted boolean admin field per row
+  (functions/api/admin/users.js). Commit that file too.
+- No new/deleted files (35 zip files). Commit message: v1.17.2.
+
+## v1.18.0 (feature) — Badge: No badge option + automatic black text on light colors
+- Add/Edit product modal gains a Badge select: No badge / NEW badge /
+  Custom text (text field enabled only for Custom; NEW remains the
+  default for new products). Stored as explicit noBadge flag;
+  legacy products keep current behavior. CSV gains a trailing
+  noBadge column (1/0); old CSVs still import.
+- Badge font color auto-computed from badge color luminance:
+  black (#111827) on light colors, white on dark (POS grid).
+- Frontend-only (index.html + src/app.js). No new/deleted files
+  (35 zip files). Commit message: v1.18.0.

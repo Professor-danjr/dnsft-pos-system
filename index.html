@@ -39,7 +39,7 @@
 <script>setTimeout(function(){var s=document.getElementById("dansoftSplash");if(s&&!s.classList.contains("leaving")){s.classList.add("leaving");s.setAttribute("aria-hidden","true");}},7000);</script>
 
 <div class="topbar"><div class="topbar-in">
-  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.17.1</span></small></div></div>
+  <div class="brand"><div class="brand-badge"><img src="logo.png" alt="Dansoft logo"></div><div><span id="storeNameEl">DANSOFT</span><small>POS-SYSTEM <span id="appVersionEl">v1.18.0</span></small></div></div>
   <div class="tabs">
     <button class="tabBtn active" data-tab="pos">🛒 Checkout</button>
     <button class="tabBtn" data-tab="inv">📦 Inventory</button>
@@ -326,6 +326,7 @@
     <label class="f">Stock<input id="pStockInput" type="number" min="0" step="1"></label>
     <label class="f">Unit<select id="pUnitSelect"><option value="pcs">pcs</option><option value="kg">kg</option><option value="g">g</option><option value="L">L</option><option value="pack">pack</option></select></label>
     <label class="f">Low-stock alert at<input id="pLowInput" type="number" min="0" step="1"></label>
+    <label class="f">Badge<select id="pBadgeSel"><option value="none">No badge</option><option value="new">NEW badge</option><option value="custom">Custom text</option></select></label>
     <label class="f">Badge text (for new items)<input id="pBadgeInput" maxlength="12" placeholder="NEW"></label>
     <label class="f">Badge color<input id="pBadgeColorInput" type="color" value="#ec4899" style="height:38px;padding:4px"></label>
   </div></div>

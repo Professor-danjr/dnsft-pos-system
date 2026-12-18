@@ -2,7 +2,7 @@
 // Access: signed-in user whose email matches env ADMIN_EMAIL (owner account).
 // Last-seen is recorded in _lib.getAuthUser (every authenticated request) and
 // at login/register/Google sign-in, under key "seen:<uid>" (epoch ms).
-import { kv, json, onRequestOptions, normalizeEmail, getAuthUser, kvMissing, applyAccessTransition } from "../../_lib.js";
+import { kv, json, onRequestOptions, normalizeEmail, getAuthUser, kvMissing, applyAccessTransition, isAdminEmail } from "../../_lib.js";
 
 export { onRequestOptions };
 
@@ -46,6 +46,8 @@ export async function onRequestGet(context) {
         } catch (e) {}
         users.push({
           email: u.email,
+          /* boolean only — lets the frontend exempt the developer row from countdowns */
+          admin: isAdminEmail(env, u.email),
           provider: u.provider || (u.googleSub ? "google" : "email"),
           createdAt: u.createdAt || null,
           lastSeen,

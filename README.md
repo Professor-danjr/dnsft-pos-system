@@ -51,6 +51,28 @@ Full grocery point-of-sale generator:
   alone unless the backup format itself changes.)
 
 ### Changelog
+- **v1.18.0** — Product badge options (owner request):
+  the Add/Edit product modal gains a **Badge** select —
+  **No badge** / **NEW badge** / **Custom text** (text field
+  enables only for Custom; NEW preset remains the default
+  for new products). “No badge” is stored as an explicit
+  `noBadge` flag so the product never shows a badge, while
+  legacy products keep their current behavior (empty text
+  still shows NEW while unsold). CSV export/import carry
+  the flag in a new trailing `noBadge` column (old CSVs
+  without it still import). **Light badge colors now get
+  black text**: badge font color is computed from the
+  badge color’s luminance (black `#111827` on light
+  colors, white on dark) in the POS grid.
+- **v1.17.2** — Developer account excluded from countdowns
+  (owner report: “bakit kasama sa countdown ang developer
+  account”): the developer/admin row in Developer → Users
+  now shows NO countdown at all — the admin account is
+  exempt from the access lifecycle (never auto-ends, never
+  blocked). Frontend skips the countdown when the row is
+  the signed-in developer (`cloudUser.admin` + email match)
+  or flagged `admin:true`; backend `/api/admin/users` now
+  includes that whitelisted boolean per row.
 - **v1.17.1** — Countdown visibility fix (owner report:
   “walang countdown” on live accounts): rows whose account
   predates the access feature have no server `accessAt`
